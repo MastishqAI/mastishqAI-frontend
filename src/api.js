@@ -57,6 +57,11 @@ api.interceptors.response.use(
       if (s) { cfg.headers.Authorization = `Bearer ${accessToken}`; return api(cfg); }
       if (!location.pathname.startsWith("/login")) location.href = "/login";
     }
+    // an admin suspended this account: drop the session and go to the sign-in page
+    if (err.response?.status === 403 && err.response?.data?.code === "suspended" && !location.pathname.startsWith("/login")) {
+      setToken(null);
+      location.href = "/login";
+    }
     return Promise.reject(new Error(err.response?.data?.message || err.message));
   }
 );

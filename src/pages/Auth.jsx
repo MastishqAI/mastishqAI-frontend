@@ -28,7 +28,7 @@ const loadGsi = () => (gsiPromise ||= new Promise((resolve, reject) => {
 }));
 
 // Looks like the Figma "Continue With Google" button; Google's real (invisible) button sits on top and handles the click.
-function GoogleButton({ onToken, onError }) {
+export function GoogleButton({ onToken, onError }) {
   const overlay = useRef(null);
   const [ready, setReady] = useState(false);
 

@@ -8,11 +8,10 @@ import { buyPro } from "../upgrade.js";
 import { prepareImage } from "../components/Attachments.jsx";
 import { Avatar, LogoMark } from "../components/ui.jsx";
 import MoreMenu from "../components/MoreMenu.jsx";
+import Markdown from "../components/Markdown.jsx";
 
 const SUGGEST = ["Explain Newton's Laws of Motion", "Solve this algebra quadratic equation", "Summarize cellular respiration in biology", "Help me understand photosynthesis step-by-step"];
 
-// minimal markdown: **bold** only (everything else stays plain text)
-const rich = (s) => s.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith("**") && p.endsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p));
 
 function group(list) {
   const start = new Date(); start.setHours(0, 0, 0, 0);
@@ -154,10 +153,10 @@ export default function Ask() {
         </div>
         <div className="upgrade">
           <div className="t">Upgrade Plan <span className="pro">{isPro ? "Active" : "Pro"}</span></div>
-          <p>{isPro ? `Pro is active until ${new Date(user.planExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}. Pay again to add ${payCfg?.days || 30} more days.` : "Unlock advanced features, unlimited weak-spot sets and solution PDFs."}</p>
-          <div className="price">₹{payCfg?.amount ?? 499} <s className="was">₹{payCfg?.listAmount ?? 999}</s> <small>/ {payCfg?.days || 30} days</small></div>
-          <button className="btn" disabled={paying || (payCfg && !payCfg.enabled)} onClick={() => nav("/plans")}>{paying ? "Opening payment…" : isPro ? "Extend Pro →" : "Upgrade now →"}</button>
-          <em>{note || (payCfg && !payCfg.enabled ? "Payments are not available yet." : "One-time payment. No auto-renewal.")}</em>
+          <p>{isPro ? `Pro is active until ${new Date(user.planExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}. Manage auto-pay on the Plans page.` : `Get ${payCfg?.limits?.pro?.questions ?? 60} quiz questions and ${payCfg?.limits?.pro?.chat ?? 30} AI chats every day.`}</p>
+          <div className="price">₹{payCfg?.amount ?? 99} <s className="was">₹{payCfg?.listAmount ?? 1000}</s> <small>/ month</small></div>
+          <button className="btn" disabled={paying || (payCfg && !payCfg.enabled)} onClick={() => nav("/plans")}>{paying ? "Opening payment…" : isPro ? "Manage Pro →" : "Upgrade now →"}</button>
+          <em>{note || (payCfg && !payCfg.enabled ? "Payments are not available yet." : "Auto-pay every month. Cancel any time.")}</em>
         </div>
         <div className="me-row"><Avatar user={user} size={36} /><div><b>{(user?.name || "").replace(/\b\w/g, (c) => c.toUpperCase())}</b><small>{(user?.goalName || "Learner").split(" ")[0]}</small></div><div ref={menuRef} className="me-more"><button type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>•••</button>
           {menu && <MoreMenu email={user?.email} onClose={() => setMenu(false)} />}</div></div>
@@ -202,7 +201,7 @@ export default function Ask() {
               {m.role !== "user" && <span className="ai-av" aria-hidden="true"><LogoMark size={16} /></span>}
               <div className="col">
                 {m.role === "user" && m.files?.length > 0 && <div className="msg-files">{m.files.map((n, k) => <span key={k} className="file-card sm"><span className="fi">{/\.pdf$/i.test(n) ? "PDF" : "IMG"}</span><b>{n}</b></span>)}</div>}
-                <div className={`m ${m.role === "user" ? "user" : "ai"}`}>{m.role === "user" ? m.content : rich(m.content)}</div>
+                <div className={`m ${m.role === "user" ? "user" : "ai"}`}>{m.role === "user" ? m.content : <Markdown text={m.content} />}</div>
                 {m.role === "assistant" && (
                   <div className="m-actions"><button type="button" onClick={() => navigator.clipboard?.writeText(m.content)} aria-label="Copy reply"><Icon.copy size={13} /> Copy</button></div>
                 )}

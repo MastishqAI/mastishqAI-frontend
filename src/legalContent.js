@@ -164,7 +164,10 @@ export const PAGES = {
       },
       {
         h: "Paid Plans",
-        p: ["Some features may be offered in paid plans in future. Prices, billing and refunds will be shown clearly before you pay [payment terms to be added when plans launch]."],
+        p: [
+          "Pro is a monthly subscription. The price is shown on the Plans page before you pay. When you start Pro you approve a recurring payment (UPI AutoPay or card) through Razorpay, and the same amount is charged automatically every month until you cancel.",
+          "You can cancel auto-pay at any time from the Plans page. After you cancel you keep Pro until the end of the month you have already paid for, and nothing more is charged. Daily limits may change over time. If we change the price, it applies to new subscriptions; your current subscription keeps the price you signed up at [refund terms to be confirmed in the legal review].",
+        ],
       },
       {
         h: "Suspension & Termination",

@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api";
 import { Icon } from "./icons.jsx";
+import Markdown from "./Markdown.jsx";
 
-// tiny markdown: **bold** and [text](https://link) -> clickable link that opens in a new tab
-const rich = (t) => t.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((p, i) => {
-  if (p.startsWith("**") && p.endsWith("**")) return <strong key={i}>{p.slice(2, -2)}</strong>;
-  const m = p.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
-  return m ? <a key={i} className="inl" href={m[2]} target="_blank" rel="noopener noreferrer">{m[1]}</a> : p;
-});
 
 const QUICK = ["Why is my answer wrong?", "Show steps", "Explain simpler", "Give a similar question"];
 const PROMPT = {
@@ -95,7 +90,7 @@ export default function AskPanel({ attemptId, q, number, subject, onClose }) {
             ? <div key={i} className="bub-user">{m.content}</div>
             : (
               <div key={i} className="bub-ai">
-                {rich(m.content)}
+                <Markdown text={m.content} />
                 {m.note && <div className="src-note">{m.note}</div>}
                 {m.sources?.length > 0 && (
                   <>

@@ -12,19 +12,20 @@ const loadCheckout = () => {
   return scriptPromise;
 };
 
-// Opens Razorpay Checkout for the Pro plan. Resolves { plan, planExpiresAt } once the server has verified the payment,
-// or null if the learner closed the window. Throws an Error with a readable message otherwise.
-export async function buyPro(user) {
+// Starts monthly auto-pay for Pro. Razorpay Checkout asks the learner to approve the recurring payment (UPI AutoPay or card).
+// Resolves { plan, planExpiresAt, autopay } once the server has verified the first payment, or null if the learner closed the window.
+// Throws an Error with a readable message otherwise.
+export async function buyPro(user, price) {
   await loadCheckout();
-  const o = await api.post("/payments/order");
+  const s = await api.post("/payments/subscribe");
   return new Promise((resolve, reject) => {
     const rz = new window.Razorpay({
-      key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency,
-      name: "Mastishq.ai", description: "Pro plan, 30 days",
+      key: s.keyId, subscription_id: s.subscriptionId,
+      name: "Mastishq.ai", description: `Pro, ₹${price ?? s.amount / 100} every month (auto-pay)`,
       prefill: { name: user?.name, email: user?.email, contact: user?.phone },
       theme: { color: "#4A9BE8" },
       handler: async (resp) => {
-        try { resolve(await api.post("/payments/verify", resp)); }
+        try { resolve(await api.post("/payments/verify-subscription", resp)); }
         catch (e) { reject(new Error(e.message || "We received your payment but couldn't confirm it yet. It will show up shortly; contact support if it doesn't.")); }
       },
       modal: { ondismiss: () => resolve(null) },
@@ -33,3 +34,6 @@ export async function buyPro(user) {
     rz.open();
   });
 }
+
+// Stops the monthly charge. Pro stays until the month already paid for ends.
+export const cancelAutopay = () => api.post("/payments/cancel-subscription");

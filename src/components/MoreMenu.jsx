@@ -8,7 +8,7 @@ const I = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "
 function UsageDialog({ onClose }) {
   const { data, error } = useGet("/ai/usage");
   const u = data?.usage;
-  const rows = u ? [["AI quizzes", u.quiz], ["Ask AI chats", u.chat], ["Files and scans read", u.upload]] : [];
+  const rows = u ? [["Quiz questions", u.questions], ["Ask AI chats", u.chat], ["Answers with web sources", u.search], ["Files and scans read", u.upload]].filter(([, r]) => r.limit > 0 || (u.unlimited && r.used > 0)) : [];
   return (
     <div className="modal-bg" role="dialog" aria-modal="true" aria-labelledby="usage-title" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -17,7 +17,8 @@ function UsageDialog({ onClose }) {
         {!u && !error && <p className="modal-p">Loading…</p>}
         {u && (
           <>
-            <p className="modal-p" style={{ marginTop: 0 }}>{u.pro ? "Pro plan: 3× the free limits." : "Free plan."} Limits reset at midnight (India time).</p>
+            <p className="modal-p" style={{ marginTop: 0 }}>{u.unlimited ? "Admin account: no daily limits apply, your use is counted below." : `${u.pro ? "Pro plan." : "Free plan."} Limits reset at midnight (India time).`}</p>
+            {rows.length === 0 && <p className="modal-p">Nothing used yet today.</p>}
             <div className="usage-rows">
               {rows.map(([label, r]) => (
                 <div key={label}>
@@ -30,7 +31,7 @@ function UsageDialog({ onClose }) {
           </>
         )}
         <div className="modal-actions">
-          {u && !u.pro && <Link className="btn outline" to="/plans" onClick={onClose}>See Pro</Link>}
+          {u && !u.pro && !u.unlimited && <Link className="btn outline" to="/plans" onClick={onClose}>See Pro</Link>}
           <button type="button" className="btn" onClick={onClose}>Close</button>
         </div>
       </div>

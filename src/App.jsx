@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth.jsx";
 import { Footer, TopNav } from "./components/ui.jsx";
@@ -18,6 +18,10 @@ import Support from "./pages/Support.jsx";
 import Profile from "./pages/Profile.jsx";
 import Plans from "./pages/Plans.jsx";
 import Referrals from "./pages/Referrals.jsx";
+
+// the admin console is its own chunk, so learners never download it
+const AdminApp = lazy(() => import("./pages/admin/AdminApp.jsx"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin.jsx"));
 
 function Protected() {
   const { user, loading } = useAuth();
@@ -52,6 +56,7 @@ function useTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
     if (pathname.startsWith("/legal")) return;
+    if (pathname.startsWith("/admin")) { document.title = "Admin · Mastishq.ai"; return; }
     const t = TITLES[pathname] || (pathname.startsWith("/quiz/") ? "Quiz" : pathname.startsWith("/result/") ? "Stage result" : pathname.startsWith("/review/") ? "Review answers" : "Page not found");
     document.title = `${t} · Mastishq.ai`;
   }, [pathname]);
@@ -68,6 +73,8 @@ export default function App() {
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/legal" element={<Navigate to="/legal/about" replace />} />
       <Route path="/legal/:slug" element={<Legal />} />
+      <Route path="/admin/login" element={<Suspense fallback={<div className="auth-bg">Loading…</div>}><AdminLogin /></Suspense>} />
+      <Route path="/admin/*" element={<Suspense fallback={<div className="auth-bg">Loading…</div>}><AdminApp /></Suspense>} />
       <Route element={<Protected />}>
         <Route path="/" element={<Today />} />
         <Route path="/practice" element={<Practice />} />

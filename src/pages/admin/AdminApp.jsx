@@ -1,0 +1,165 @@
+import { useEffect, useState } from "react";
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import "../../admin.css";
+import "../../admin2.css";
+import api from "../../api";
+import { useAuth } from "../../auth.jsx";
+import { Icon } from "../../components/icons.jsx";
+import { Avatar, Logo } from "../../components/ui.jsx";
+import { AdminCtx, makeCan, useAdmin } from "../../components/admin/AdminCtx.jsx";
+import Dashboard from "./Dashboard.jsx";
+import Learners from "./Learners.jsx";
+import LearnerDetail from "./LearnerDetail.jsx";
+import Subscriptions from "./Subscriptions.jsx";
+import Referrals from "./Referrals.jsx";
+import AdminAI from "./AdminAI.jsx";
+import Questions from "./Questions.jsx";
+import QuestionDetail from "./QuestionDetail.jsx";
+import Reports from "./Reports.jsx";
+import ReportReview from "./ReportReview.jsx";
+import Subjects from "./Subjects.jsx";
+import Gamification from "./Gamification.jsx";
+import Roles from "./Roles.jsx";
+import RoleEditor from "./RoleEditor.jsx";
+import Team from "./Team.jsx";
+import AuditLog from "./AuditLog.jsx";
+import Settings from "./Settings.jsx";
+
+// [label, path, icon, permission module, super admin only?]
+const NAV = [
+  ["Overview", [["Dashboard", "/admin", "grid", "dashboard"]]],
+  ["Learners", [["Learners", "/admin/learners", "users", "learners"], ["Subscriptions", "/admin/subscriptions", "gem", "subscriptions"], ["Referrals", "/admin/referrals", "gift", "referrals"]]],
+  ["Content", [["Question bank", "/admin/questions", "bookOpen", "questions"], ["Reports", "/admin/reports", "flag", "reports"], ["Subjects", "/admin/subjects", "lightbulb", "subjects"]]],
+  ["AI & Trust", [["Mastishq AI", "/admin/ai", "sparkles", "ai_settings"]]],
+  ["Engagement", [["Gamification", "/admin/gamification", "trophy", "gamification"]]],
+  ["Administration", [["Roles & permissions", "/admin/roles", "lock", "roles", true], ["Admin team", "/admin/team", "user", "admin_team", true], ["Audit log", "/admin/audit", "fileText", "audit"], ["Settings", "/admin/settings", "settings", "settings"]]],
+];
+const ALL = NAV.flatMap(([, items]) => items);
+const titleFor = (pathname) => {
+  const hit = [...ALL].sort((a, b) => b[1].length - a[1].length).find(([, p]) => (p === "/admin" ? pathname === "/admin" : pathname.startsWith(p)));
+  return hit ? hit[0] : "Admin";
+};
+
+function Sidebar({ user, onLogout }) {
+  const { me, can } = useAdmin();
+  return (
+    <aside className="adm-side" aria-label="Admin navigation">
+      <div className="adm-brand"><Logo size={26} text={20} to="/admin" /><span className="tag">Admin</span></div>
+      <nav className="adm-nav">
+        {NAV.map(([group, items]) => {
+          const shown = items.filter(([, , , mod, superOnly]) => (superOnly ? me.isSuper : can(mod)));
+          if (!shown.length) return null;
+          return (
+            <div key={group} style={{ display: "contents" }}>
+              <h6>{group}</h6>
+              {shown.map(([label, path, icon]) => {
+                const I = Icon[icon];
+                return <NavLink key={path} to={path} end={path === "/admin"} className={({ isActive }) => (isActive ? "on" : "")}><I size={20} />{label}</NavLink>;
+              })}
+            </div>
+          );
+        })}
+      </nav>
+      <div className="adm-me">
+        <Avatar user={user} />
+        <div><b>{user.name}</b><small>{me.roleName}{me.isOwner ? " · Owner" : ""}</small></div>
+        <button type="button" onClick={onLogout} aria-label="Sign out"><Icon.logOut size={18} /></button>
+      </div>
+    </aside>
+  );
+}
+
+const shortName = (n = "") => { const w = n.trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : n; };
+
+function Topbar({ user }) {
+  const { pathname } = useLocation();
+  const nav = useNavigate();
+  const { me, can } = useAdmin();
+  const [q, setQ] = useState("");
+  return (
+    <header className="adm-top">
+      <div className="adm-crumb">Admin console<i>›</i><b>{titleFor(pathname)}</b></div>
+      {can("learners") && (
+        <form className="adm-search" role="search" onSubmit={(e) => { e.preventDefault(); nav(`/admin/learners?q=${encodeURIComponent(q.trim())}`); }}>
+          <Icon.search size={18} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search learners by name…" aria-label="Search learners" />
+        </form>
+      )}
+      <span className="adm-status" style={can("learners") ? undefined : { marginLeft: "auto" }}>All systems normal</span>
+      <div className="adm-user"><Avatar user={user} /><div><b>{shortName(user.name)}</b><small>{me.roleName}</small></div></div>
+    </header>
+  );
+}
+
+export function NoAccess() {
+  return (
+    <div className="adm-page">
+      <div className="adm-card"><div className="adm-empty"><b style={{ display: "block", color: "var(--gray-900)", fontSize: 18, marginBottom: 6 }}>You do not have access to this page</b>Your role does not include it. Ask the Super Admin if you need it.</div></div>
+    </div>
+  );
+}
+
+// shows the page only when the role allows it
+function Guard({ module, action = "view", superOnly, children }) {
+  const { me, can } = useAdmin();
+  return (superOnly ? me.isSuper : can(module, action)) ? children : <NoAccess />;
+}
+
+// the first page this admin may open
+function Home() {
+  const { me, can } = useAdmin();
+  if (can("dashboard")) return <Dashboard />;
+  const first = ALL.find(([, , , mod, superOnly]) => (superOnly ? me.isSuper : can(mod)));
+  return first ? <Navigate to={first[1]} replace /> : <NoAccess />;
+}
+
+export default function AdminApp() {
+  const { user, loading, logout } = useAuth();
+  const [me, setMe] = useState(null);
+  const [err, setErr] = useState("");
+  const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get("/admin/me").then(setMe).catch((e) => setErr(e.message));
+  }, [isAdmin]);
+
+  if (loading) return <div className="auth-bg">Loading…</div>;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!isAdmin) return <div className="auth-bg"><div className="auth-card"><h1>No admin access</h1><p className="sub">This account is not an admin. Sign out and sign in with an admin account, or ask the Super Admin for an invite.</p><button className="btn block" type="button" onClick={async () => { await logout(); }}>Sign out</button></div></div>;
+  if (err) return <div className="auth-bg"><div className="auth-card"><h1>Could not open the admin console</h1><p className="sub">{err}</p><button className="btn block" type="button" onClick={logout}>Sign out</button></div></div>;
+  if (!me) return <div className="auth-bg">Loading…</div>;
+
+  const ctx = { me, can: makeCan(me) };
+  return (
+    <AdminCtx.Provider value={ctx}>
+      <div className="adm">
+        <Sidebar user={user} onLogout={logout} />
+        <div className="adm-main">
+          <Topbar user={user} />
+          <Routes>
+            <Route index element={<Home />} />
+            <Route path="learners" element={<Guard module="learners"><Learners /></Guard>} />
+            <Route path="learners/:id" element={<Guard module="learners"><LearnerDetail /></Guard>} />
+            <Route path="subscriptions" element={<Guard module="subscriptions"><Subscriptions /></Guard>} />
+            <Route path="referrals" element={<Guard module="referrals"><Referrals /></Guard>} />
+            <Route path="questions" element={<Guard module="questions"><Questions /></Guard>} />
+            <Route path="questions/:id" element={<Guard module="questions"><QuestionDetail /></Guard>} />
+            <Route path="reports" element={<Guard module="reports"><Reports /></Guard>} />
+            <Route path="reports/:id" element={<Guard module="reports"><ReportReview /></Guard>} />
+            <Route path="subjects" element={<Guard module="subjects"><Subjects /></Guard>} />
+            <Route path="ai" element={<Guard module="ai_settings"><AdminAI /></Guard>} />
+            <Route path="gamification" element={<Guard module="gamification"><Gamification /></Guard>} />
+            <Route path="roles" element={<Guard superOnly><Roles /></Guard>} />
+            <Route path="roles/new" element={<Guard superOnly><RoleEditor /></Guard>} />
+            <Route path="roles/:id" element={<Guard superOnly><RoleEditor /></Guard>} />
+            <Route path="team" element={<Guard superOnly><Team /></Guard>} />
+            <Route path="audit" element={<Guard module="audit"><AuditLog /></Guard>} />
+            <Route path="settings" element={<Guard module="settings"><Settings /></Guard>} />
+            <Route path="*" element={<NoAccess />} />
+          </Routes>
+        </div>
+      </div>
+    </AdminCtx.Provider>
+  );
+}

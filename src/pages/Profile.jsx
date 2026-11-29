@@ -215,19 +215,19 @@ function Plan({ p }) {
       <div className="pf-plan">
         {pl.active ? (
           <>
-            <div><small>Plan Validity</small><b>{pl.days} days</b></div>
-            <div><small>Start Date</small><b>{shortDate(pl.start)}</b></div>
-            <div><small>Expiry Date</small><b>{shortDate(pl.expires)}</b></div>
-            <div><small>Daily AI limits</small><b>{pl.limits.quiz} quizzes · {pl.limits.chat} chats</b></div>
+            <div><small>Plan</small><b>₹{pl.priceInr} every month</b></div>
+            <div><small>Auto-pay</small><b>{pl.autopay ? "On" : "Off"}</b></div>
+            <div><small>{pl.autopay ? "Next charge around" : "Pro ends on"}</small><b>{shortDate(pl.expires)}</b></div>
+            <div><small>Daily AI limits</small><b>{pl.limits.questions} questions · {pl.limits.chat} chats</b></div>
           </>
         ) : (
           <>
-            <div><small>Daily AI limits</small><b>{pl.limits.quiz} quizzes · {pl.limits.chat} chats</b></div>
-            <div><small>With Pro</small><b>3× the daily limits</b></div>
+            <div><small>Daily AI limits</small><b>{pl.limits.questions} questions · {pl.limits.chat} chats</b></div>
+            <div><small>With Pro</small><b>{pl.proLimits.questions} questions · {pl.proLimits.chat} chats</b></div>
           </>
         )}
       </div>
-      {pl.active && <div className="pf-valid"><span>Validity</span><span>{pl.pctLeft}%</span></div>}
+      {pl.active && <div className="pf-valid"><span>This month</span><span>{pl.pctLeft}% left</span></div>}
       {pl.active && <i className="pf-track"><u style={{ width: `${pl.pctLeft}%` }} /></i>}
       <div className="pf-end"><button type="button" className="pf-primary" onClick={() => nav("/plans")}>{pl.active ? "Manage Plan" : "Upgrade to Pro"}</button></div>
     </section>
