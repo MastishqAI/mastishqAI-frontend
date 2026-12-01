@@ -33,8 +33,23 @@ export function Avatar({ user, size, className = "" }) {
   );
 }
 
+// the logo an admin published in Settings > Branding (fetched once per page load)
+let brandCache = null, brandReq = null;
+export function useBrand() {
+  const [b, setB] = useState(brandCache);
+  useEffect(() => {
+    if (brandCache) return;
+    brandReq = brandReq || fetch("/api/brand").then((r) => r.json()).then((j) => (brandCache = j)).catch(() => (brandCache = {}));
+    brandReq.then(setB);
+  }, []);
+  return b;
+}
+
 export function Logo({ size = 28, text = 22, stack = false, to }) {
-  const inner = (
+  const brand = useBrand();
+  const inner = brand?.logo ? (
+    <span className={`logo ${stack ? "stack" : ""}`}><img src={`/api/brand/logo?v=${brand.version}`} alt="Mastishq.ai" style={{ height: Math.round(size * 1.25), width: "auto", maxWidth: 220 }} /></span>
+  ) : (
     <span className={`logo ${stack ? "stack" : ""}`}>
       <LogoMark size={size} />
       <b style={{ fontSize: text }}>Mastishq.ai</b>

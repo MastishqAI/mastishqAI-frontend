@@ -1,4 +1,5 @@
 import { useState } from "react";
+import api from "../api";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
 import { useGet } from "../hooks";
@@ -32,7 +33,12 @@ export default function Plans() {
   const [msg, setMsg] = useState("");
   const [confirm, setConfirm] = useState(false);
   const c = cfg.data;
-  const price = c?.amount ?? 99, listPrice = c?.listAmount ?? 1000;
+  const [code, setCode] = useState("");
+  const [applied, setApplied] = useState(null);       // { code, percent, amount } once a discount code checks out
+  const [codeMsg, setCodeMsg] = useState("");
+  const listPrice = c?.listAmount ?? 1000;
+  const price = applied?.amount ?? c?.amount ?? 99;
+  const baseAmount = c?.amount ?? 99;
   const st = status.data;
   const isPro = st ? st.plan === "pro" : user?.plan === "pro";
   const autopay = !!st?.autopay;
@@ -40,7 +46,13 @@ export default function Plans() {
 
   const start = async () => {
     setBusy(true); setMsg("");
-    try { const r = await buyPro(user, price); if (r) { await refresh(); nav("/profile"); } } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+    try { const r = await buyPro(user, price, applied?.code); if (r) { await refresh(); nav("/profile"); } } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const apply = async () => {
+    setCodeMsg(""); setApplied(null);
+    if (!code.trim()) return;
+    try { const r = await api.get("/payments/coupon", { params: { code: code.trim() } }); setApplied({ code: r.code, percent: r.percent, amount: r.amount }); }
+    catch (e) { setCodeMsg(e.message); }
   };
   const stop = async () => {
     setBusy(true); setMsg("");
@@ -69,7 +81,7 @@ export default function Plans() {
         </section>
 
         <section className="pl-card pro">
-          <div className="pl-top"><h2>Pro</h2>{isPro && <span className="pl-your blue">Your plan</span>}</div>
+          <div className="pl-top"><h2>{c?.planName || "Pro"}</h2>{isPro && <span className="pl-your blue">Your plan</span>}</div>
           <p className="pl-price"><b>₹{n(price)}</b>{listPrice > price && <s className="pl-was" aria-label={`was ₹${listPrice}`}>₹{n(listPrice)}</s>}<span>/ month</span></p>
           <p className="pl-note">{isPro && autopay ? `Auto-pay is on. Next charge around ${until}.` : isPro ? `Auto-pay is off. Pro stays until ${until}.` : "Charged automatically every month. Cancel any time."}</p>
           <hr />
@@ -77,6 +89,22 @@ export default function Plans() {
             {[...limitLines(c?.limits.pro), "Everything in Free"].map((t) => <li key={t}><Check tone="blue" />{t}</li>)}
           </ul>
           {msg && <p className="pl-err" role="alert">{msg}</p>}
+          {!(isPro && autopay) && c?.offer && !applied && (
+            <button type="button" className="pl-offer" onClick={() => { setCode(c.offer.code); setApplied({ code: c.offer.code, percent: c.offer.percent, amount: c.offer.amount }); setCodeMsg(""); }}>
+              <b>🎁 {c.offer.code} · {c.offer.percent}% off</b>
+              <span>{c.offer.message || "Tap to use this offer"}</span>
+            </button>
+          )}
+          {!(isPro && autopay) && (
+            <div className="pl-code">
+              <div>
+                <input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setApplied(null); setCodeMsg(""); }} onKeyDown={(e) => e.key === "Enter" && apply()} placeholder="Discount code" aria-label="Discount code" maxLength={20} />
+                <button type="button" onClick={apply} disabled={!code.trim()}>Apply</button>
+              </div>
+              {applied && <p className="ok">{applied.percent}% off applied: ₹{n(applied.amount)} every month instead of ₹{n(baseAmount)}.</p>}
+              {codeMsg && <p className="bad" role="alert">{codeMsg}</p>}
+            </div>
+          )}
           {isPro && autopay ? (
             confirm ? (
               <div className="pl-confirm">

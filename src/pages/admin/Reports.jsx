@@ -13,7 +13,7 @@ export default function Reports() {
 
   return (
     <div className="adm-page">
-      <div className="adm-head"><div><h1>Reports</h1><p>Questions and AI answers that learners reported or marked as not helpful</p></div></div>
+      <div className="adm-head"><div><h1>Reported Question</h1><p>Questions and AI answers that learners reported or marked as not helpful</p></div></div>
       <Tabs value={status} onChange={(t) => go({ status: t === "resolved" ? "resolved" : "", page: "" })} tabs={[{ key: "new", label: "Open", count: data?.counts.open }, { key: "resolved", label: "Resolved", count: data?.counts.resolved }]} />
       <ErrorNote error={error} />
       <div className="adm-card adm-tablewrap">

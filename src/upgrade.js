@@ -15,9 +15,9 @@ const loadCheckout = () => {
 // Starts monthly auto-pay for Pro. Razorpay Checkout asks the learner to approve the recurring payment (UPI AutoPay or card).
 // Resolves { plan, planExpiresAt, autopay } once the server has verified the first payment, or null if the learner closed the window.
 // Throws an Error with a readable message otherwise.
-export async function buyPro(user, price) {
+export async function buyPro(user, price, coupon) {
   await loadCheckout();
-  const s = await api.post("/payments/subscribe");
+  const s = await api.post("/payments/subscribe", coupon ? { coupon } : {});
   return new Promise((resolve, reject) => {
     const rz = new window.Razorpay({
       key: s.keyId, subscription_id: s.subscriptionId,

@@ -57,6 +57,8 @@ api.interceptors.response.use(
       if (s) { cfg.headers.Authorization = `Bearer ${accessToken}`; return api(cfg); }
       if (!location.pathname.startsWith("/login")) location.href = "/login";
     }
+    // an admin switched maintenance mode on: the app shows a "We'll be right back" screen
+    if (err.response?.status === 503 && err.response?.data?.maintenance) window.dispatchEvent(new CustomEvent("mastishq:maintenance", { detail: err.response.data.message }));
     // an admin suspended this account: drop the session and go to the sign-in page
     if (err.response?.status === 403 && err.response?.data?.code === "suspended" && !location.pathname.startsWith("/login")) {
       setToken(null);

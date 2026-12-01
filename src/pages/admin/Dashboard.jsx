@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth.jsx";
+import { Can } from "../../components/admin/AdminCtx.jsx";
 import { actionLabel } from "../../components/admin/more.jsx";
 import { useGet } from "../../hooks";
 import { Bars, Donut, ErrorNote, LineChart, Loading, Person, PlanChip, Stat, StatusChip, ago, changeText, dateOf, inrShort, inrf, nf, shortDate } from "../../components/admin/parts.jsx";
@@ -75,15 +76,17 @@ export default function Dashboard() {
             <div className="adm-card">
               <div className="hd"><div><h3>Mastishq AI</h3><div className="sub">Doubt chat and question generation · today</div></div><span className="adm-chip green dot">Live</span></div>
               <div className="adm-kv"><span>Conversations</span><b>{nf(data.ai.conversationsToday)}</b></div>
-              <div className="adm-kv"><span>AI calls</span><b>{nf(k.aiCallsToday)}</b></div>
+              <div className="adm-kv"><span>Avg. response time</span><b>{data.ai.avgResponseSec == null ? "No calls yet" : `${data.ai.avgResponseSec} s`}</b></div>
               <div className="adm-kv"><span>Helpful rating</span><b>{data.ai.helpfulPct == null ? "No ratings yet" : `${data.ai.helpfulPct}% (${nf(data.ai.rated)} ratings)`}</b></div>
-              <div className="adm-kv"><span>Flagged answers today</span><b>{data.ai.flaggedToday ? <span className="adm-chip red">{data.ai.flaggedToday}</span> : "0"}</b></div>
-              <div className="adm-kv"><span>AI spend today</span><b>{inrf(data.ai.spendTodayInr)}{data.ai.budgetInr ? ` / ${inrf(data.ai.budgetInr)}` : ""}</b></div>
+              <div className="adm-kv"><span>Questions generated</span><b>{nf(data.ai.questionsToday)}</b></div>
+              <div className="adm-kv"><span>Flagged answers</span><b>{data.ai.flaggedToday ? <span className="adm-chip red">{data.ai.flaggedToday}</span> : "0"}</b></div>
+              <div className="adm-kv"><span>Token spend today</span><b>{inrf(data.ai.spendTodayInr)}{data.ai.budgetInr ? ` / ${inrf(data.ai.budgetInr)}` : ""}</b></div>
+              {data.ai.budgetInr > 0 && <div className="adm-bar amber" style={{ marginTop: 6 }}><i><u style={{ width: `${Math.min(100, Math.round((data.ai.spendTodayInr / data.ai.budgetInr) * 100))}%` }} /></i></div>}
             </div>
           </div>
 
           <div className="adm-card">
-            <div className="hd"><div><h3>Recent admin activity</h3><div className="sub">From the audit log</div></div></div>
+            <div className="hd"><div><h3>Recent admin activity</h3><div className="sub">From the audit log</div></div><Can module="audit"><Link className="adm-btn sm" to="/admin/audit">Open audit log</Link></Can></div>
             {data.activity.length === 0 ? <div className="adm-empty">No admin actions yet. Suspending or reinstating a learner will show up here.</div> : (
               <div className="adm-list">
                 {data.activity.map((a) => (

@@ -25,7 +25,7 @@ function Summary({ d }) {
 }
 
 function BadgeArt({ b, locked }) {
-  return <img className={`lv-art ${locked ? "locked" : ""}`} src={`/badges/${b.key}.png`} alt={`${b.name} badge`} width="64" height="64" />;
+  return <img className={`lv-art ${locked ? "locked" : ""}`} src={b.icon || `/badges/${b.key}.png`} alt={`${b.name} badge`} width="64" height="64" />;
 }
 
 function Badges({ list }) {

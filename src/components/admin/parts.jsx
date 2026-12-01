@@ -35,7 +35,7 @@ export function Stat({ tone = "", label, value, sub, subClass = "" }) {
   );
 }
 
-const STATUS = { active: ["green", "Active"], suspended: ["red", "Suspended"], inactive: ["gray", "Inactive"], new: ["amber", "New"], paid: ["green", "Paid"], refunded: ["gray", "Refunded"], failed: ["red", "Failed"], pending: ["amber", "Pending"], capped: ["gray", "Capped"], ok: ["green", "OK"] };
+const STATUS = { active: ["green", "Active"], suspended: ["red", "Suspended"], deletion: ["red", "Deletion requested"], inactive: ["gray", "Inactive"], new: ["amber", "New"], paid: ["green", "Paid"], refunded: ["gray", "Refunded"], failed: ["red", "Failed"], pending: ["amber", "Pending"], capped: ["gray", "Capped"], ok: ["green", "OK"] };
 export function StatusChip({ value }) {
   const [tone, text] = STATUS[value] || ["gray", value];
   return <span className={`adm-chip dot ${tone}`}>{text}</span>;
@@ -149,7 +149,7 @@ export function Donut({ pct, size = 64 }) {
   );
 }
 
-export function Modal({ title, children, onClose }) {
+export function Modal({ title, head, children, onClose, wide }) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;                 // always the latest handler, without re-running the effects below
@@ -165,8 +165,8 @@ export function Modal({ title, children, onClose }) {
   }, []);
   return (
     <div className="adm-modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="adm-modal" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <h3>{title}</h3>
+      <div className={`adm-modal${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
+        {head ?? <h3>{title}</h3>}
         {children}
       </div>
     </div>

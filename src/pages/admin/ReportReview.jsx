@@ -12,7 +12,6 @@ export default function ReportReview() {
   const { data, loading, error, reload } = useGet(`/admin/reports/${id}`);
   const [modal, setModal] = useState(null);       // "resolve" | "bank"
   const [note, setNote] = useState("");
-  const [correct, setCorrect] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -23,7 +22,6 @@ export default function ReportReview() {
 
   const run = async (fn) => { setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
   const resolve = () => run(async () => { await api.post(`/admin/reports/${id}/resolve`, { resolution: note }); setModal(null); reload(); });
-  const toBank = () => run(async () => { const b = await api.post(`/admin/reports/${id}/save-to-bank`, { correctIndex: correct ?? q.correctIndex }); nav(`/admin/questions/${b.id}`); });
 
   return (
     <div className="adm-page">
@@ -32,7 +30,6 @@ export default function ReportReview() {
         <div><h1 style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>Review report <span className={`adm-chip ${open ? "red" : "green"}`}>{open ? `Open · ${reports.filter((x) => x.status === "new").length}` : "Resolved"}</span></h1>
           <p>{r.kind} · reported by {r.learner} {ago(r.at)}{q?.subject ? ` · ${q.subject}${q.topic ? ` › ${q.topic}` : ""}` : ""}</p></div>
         {open && <div className="adm-actions">
-          <Can module="questions" action="create">{q && <button type="button" className="adm-btn" onClick={() => { setCorrect(q.correctIndex); setModal("bank"); }}>Save corrected copy to bank</button>}</Can>
           <Can module="reports" action="approve"><button type="button" className="adm-btn primary" onClick={() => setModal("resolve")}><Icon.check size={16} />Resolve</button></Can>
         </div>}
       </div>
@@ -79,14 +76,6 @@ export default function ReportReview() {
           <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="What did you decide? (optional)" maxLength={300} />
           <ErrorNote error={err} />
           <div className="row"><button type="button" className="adm-btn" onClick={() => setModal(null)} disabled={busy}>Cancel</button><button type="button" className="adm-btn primary" onClick={resolve} disabled={busy}>{busy ? "Saving…" : "Resolve"}</button></div>
-        </Modal>
-      )}
-      {modal === "bank" && q && (
-        <Modal title="Save a corrected copy?" onClose={() => !busy && setModal(null)}>
-          <p>Adds this question to the question bank as a draft so it can be fixed and reviewed. Choose the correct answer for the copy.</p>
-          <div className="adm-opts" style={{ marginTop: 14 }}>{q.options.map((o, i) => <label key={i} className={`adm-opt ${correct === i ? "ok" : ""}`} style={{ cursor: "pointer" }}><span className="ltr">{"ABCD"[i]}</span><span style={{ flex: 1 }}>{o}</span><input type="radio" name="c" checked={correct === i} onChange={() => setCorrect(i)} /></label>)}</div>
-          <ErrorNote error={err} />
-          <div className="row"><button type="button" className="adm-btn" onClick={() => setModal(null)} disabled={busy}>Cancel</button><button type="button" className="adm-btn primary" onClick={toBank} disabled={busy}>{busy ? "Saving…" : "Save to bank"}</button></div>
         </Modal>
       )}
     </div>

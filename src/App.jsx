@@ -18,6 +18,7 @@ import Support from "./pages/Support.jsx";
 import Profile from "./pages/Profile.jsx";
 import Plans from "./pages/Plans.jsx";
 import Referrals from "./pages/Referrals.jsx";
+import Maintenance from "./components/Maintenance.jsx";
 
 // the admin console is its own chunk, so learners never download it
 const AdminApp = lazy(() => import("./pages/admin/AdminApp.jsx"));
@@ -62,9 +63,36 @@ function useTitle() {
   }, [pathname]);
 }
 
+// Google Analytics 4: when an admin connects a measurement ID (Settings > Integrations), load the tag once
+function useAnalytics() {
+  useEffect(() => {
+    let off = false;
+    fetch("/api/auth/config").then((r) => r.json()).then((c) => {
+      const id = c?.ga4Id;
+      if (off || !id || !/^G-[A-Z0-9]+$/.test(id) || document.getElementById("ga4-tag")) return;
+      const tag = Object.assign(document.createElement("script"), { id: "ga4-tag", async: true, src: `https://www.googletagmanager.com/gtag/js?id=${id}` });
+      document.head.appendChild(tag);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function gtag() { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date()); window.gtag("config", id);
+    }).catch(() => {});
+    // a favicon published in Settings > Branding
+    fetch("/api/brand").then((r) => r.json()).then((b) => {
+      if (off || !b?.favicon) return;
+      let link = document.querySelector("link[rel~='icon']");
+      if (!link) { link = document.createElement("link"); link.rel = "icon"; document.head.appendChild(link); }
+      link.type = ""; link.href = `/api/brand/favicon?v=${b.version}`;
+    }).catch(() => {});
+    return () => { off = true; };
+  }, []);
+}
+
 export default function App() {
   useTitle();
+  useAnalytics();
   return (
+    <>
+    <Maintenance />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<Forgot />} />
@@ -92,5 +120,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </>
   );
 }

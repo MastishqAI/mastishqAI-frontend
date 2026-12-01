@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Icon } from "../../components/icons.jsx";
 import { useGet } from "../../hooks";
 import { Can } from "../../components/admin/AdminCtx.jsx";
-import { actionLabel, downloadCsv } from "../../components/admin/more.jsx";
+import { actionLabel, downloadXls } from "../../components/admin/more.jsx";
 import { ErrorNote, Loading, nf } from "../../components/admin/parts.jsx";
 
 const when = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -25,7 +25,7 @@ export default function AuditLog() {
     <div className="adm-page">
       <div className="adm-head">
         <div><h1>Audit log</h1><p>Every change made in the admin console: who did what, to whom, and when. Read-only.</p></div>
-        <Can module="audit" action="export"><button type="button" className="adm-btn" onClick={() => downloadCsv(`/admin/audit/export${filt ? `?${filt}` : ""}`, "audit-log.csv").catch((e) => setErr(e.message))}><Icon.download size={16} />Export CSV</button></Can>
+        <Can module="audit" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/audit/export${filt ? `?${filt}` : ""}`, "audit-log.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export Excel</button></Can>
       </div>
       <ErrorNote error={error || err} />
       <div className="adm-card adm-tablewrap">

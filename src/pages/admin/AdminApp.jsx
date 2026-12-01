@@ -13,8 +13,8 @@ import LearnerDetail from "./LearnerDetail.jsx";
 import Subscriptions from "./Subscriptions.jsx";
 import Referrals from "./Referrals.jsx";
 import AdminAI from "./AdminAI.jsx";
-import Questions from "./Questions.jsx";
-import QuestionDetail from "./QuestionDetail.jsx";
+import PromptLibrary from "./PromptLibrary.jsx";
+import FlaggedReview from "./FlaggedReview.jsx";
 import Reports from "./Reports.jsx";
 import ReportReview from "./ReportReview.jsx";
 import Subjects from "./Subjects.jsx";
@@ -29,7 +29,7 @@ import Settings from "./Settings.jsx";
 const NAV = [
   ["Overview", [["Dashboard", "/admin", "grid", "dashboard"]]],
   ["Learners", [["Learners", "/admin/learners", "users", "learners"], ["Subscriptions", "/admin/subscriptions", "gem", "subscriptions"], ["Referrals", "/admin/referrals", "gift", "referrals"]]],
-  ["Content", [["Question bank", "/admin/questions", "bookOpen", "questions"], ["Reports", "/admin/reports", "flag", "reports"], ["Subjects", "/admin/subjects", "lightbulb", "subjects"]]],
+  ["Content", [["Reported Question", "/admin/reports", "flag", "reports"], ["Subjects", "/admin/subjects", "lightbulb", "subjects"]]],
   ["AI & Trust", [["Mastishq AI", "/admin/ai", "sparkles", "ai_settings"]]],
   ["Engagement", [["Gamification", "/admin/gamification", "trophy", "gamification"]]],
   ["Administration", [["Roles & permissions", "/admin/roles", "lock", "roles", true], ["Admin team", "/admin/team", "user", "admin_team", true], ["Audit log", "/admin/audit", "fileText", "audit"], ["Settings", "/admin/settings", "settings", "settings"]]],
@@ -54,7 +54,8 @@ function Sidebar({ user, onLogout }) {
               <h6>{group}</h6>
               {shown.map(([label, path, icon]) => {
                 const I = Icon[icon];
-                return <NavLink key={path} to={path} end={path === "/admin"} className={({ isActive }) => (isActive ? "on" : "")}><I size={20} />{label}</NavLink>;
+                const count = path === "/admin/reports" ? me.badges?.reports || 0 : 0;      // learner reports nobody has opened yet
+                return <NavLink key={path} to={path} end={path === "/admin"} className={({ isActive }) => (isActive ? "on" : "")}><I size={20} />{label}{count > 0 && <span className="adm-count-badge" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span>}</NavLink>;
               })}
             </div>
           );
@@ -86,6 +87,8 @@ function Topbar({ user }) {
         </form>
       )}
       <span className="adm-status" style={can("learners") ? undefined : { marginLeft: "auto" }}>All systems normal</span>
+      {can("reports") && <button type="button" className="adm-iconbtn adm-bell" aria-label="Reported questions" title="Reported questions" onClick={() => nav("/admin/reports")}><Icon.bell size={20} />{me.badges?.reports > 0 && <i className="dot" />}</button>}
+      <a className="adm-iconbtn" href="/support" target="_blank" rel="noopener noreferrer" aria-label="Help" title="Help"><Icon.helpCircle size={20} /></a>
       <div className="adm-user"><Avatar user={user} /><div><b>{shortName(user.name)}</b><small>{me.roleName}</small></div></div>
     </header>
   );
@@ -124,6 +127,19 @@ export default function AdminApp() {
     api.get("/admin/me").then(setMe).catch((e) => setErr(e.message));
   }, [isAdmin]);
 
+  // Settings > Security: sign admins out after a period without any activity
+  const [idle, setIdle] = useState(0);
+  useEffect(() => { if (isAdmin) api.get("/admin/session-rules").then((r) => setIdle(r.idleMinutes || 0)).catch(() => {}); }, [isAdmin]);
+  useEffect(() => {
+    if (!isAdmin || !idle) return undefined;
+    let last = Date.now();
+    const touch = () => { last = Date.now(); };
+    const evs = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    evs.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    const t = setInterval(() => { if (Date.now() - last >= idle * 60000) { clearInterval(t); logout(); } }, 15000);
+    return () => { evs.forEach((e) => window.removeEventListener(e, touch)); clearInterval(t); };
+  }, [isAdmin, idle, logout]);
+
   if (loading) return <div className="auth-bg">Loading…</div>;
   if (!user) return <Navigate to="/admin/login" replace />;
   if (!isAdmin) return <div className="auth-bg"><div className="auth-card"><h1>No admin access</h1><p className="sub">This account is not an admin. Sign out and sign in with an admin account, or ask the Super Admin for an invite.</p><button className="btn block" type="button" onClick={async () => { await logout(); }}>Sign out</button></div></div>;
@@ -143,12 +159,13 @@ export default function AdminApp() {
             <Route path="learners/:id" element={<Guard module="learners"><LearnerDetail /></Guard>} />
             <Route path="subscriptions" element={<Guard module="subscriptions"><Subscriptions /></Guard>} />
             <Route path="referrals" element={<Guard module="referrals"><Referrals /></Guard>} />
-            <Route path="questions" element={<Guard module="questions"><Questions /></Guard>} />
-            <Route path="questions/:id" element={<Guard module="questions"><QuestionDetail /></Guard>} />
+            <Route path="questions/*" element={<Navigate to="/admin/reports" replace />} />
             <Route path="reports" element={<Guard module="reports"><Reports /></Guard>} />
             <Route path="reports/:id" element={<Guard module="reports"><ReportReview /></Guard>} />
             <Route path="subjects" element={<Guard module="subjects"><Subjects /></Guard>} />
             <Route path="ai" element={<Guard module="ai_settings"><AdminAI /></Guard>} />
+            <Route path="ai/prompts" element={<Guard module="ai_settings"><PromptLibrary /></Guard>} />
+            <Route path="ai/flagged/:id" element={<Guard module="ai_settings"><FlaggedReview /></Guard>} />
             <Route path="gamification" element={<Guard module="gamification"><Gamification /></Guard>} />
             <Route path="roles" element={<Guard superOnly><Roles /></Guard>} />
             <Route path="roles/new" element={<Guard superOnly><RoleEditor /></Guard>} />

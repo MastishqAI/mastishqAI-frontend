@@ -3,10 +3,19 @@ import { Link } from "react-router-dom";
 import api from "../../api";
 import { useGet } from "../../hooks";
 import { Can } from "../../components/admin/AdminCtx.jsx";
+import { Icon } from "../../components/icons.jsx";
+import { downloadXls } from "../../components/admin/more.jsx";
+import { OfferModal, PlanModal } from "../../components/admin/PlanModals.jsx";
 import { BarChart, ErrorNote, Loading, Modal, Person, Stat, StatusChip, changeText, dateOf, inrShort, inrf, nf } from "../../components/admin/parts.jsx";
+
+const METHOD = { upi: "UPI", card: "Card", netbanking: "Netbanking", wallet: "Wallet", emi: "EMI", paylater: "Pay later" };
 
 export default function Subscriptions() {
   const { data, loading, error, reload } = useGet("/admin/subscriptions");
+  const offers = useGet("/admin/coupons");
+  const [planOpen, setPlanOpen] = useState(false);
+  const [offer, setOffer] = useState(null);          // null | "new" | an offer being edited
+  const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
   const [refund, setRefund] = useState(null);
   const [reason, setReason] = useState("");
@@ -25,9 +34,14 @@ export default function Subscriptions() {
     <div className="adm-page">
       <div className="adm-head">
         <div><h1>Subscriptions &amp; revenue</h1><p>Pro monthly auto-pay and payments · all amounts in INR, incl. GST</p></div>
-        <Can module="settings"><Link className="adm-btn" to="/admin/settings">Edit plan price</Link></Can>
+        <div className="adm-pill" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <Can module="subscriptions" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/payments-export${status ? `?status=${status}` : ""}`, "payments.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export xls</button></Can>
+          <Can module="settings" action="edit"><button type="button" className="adm-btn primary" onClick={() => setPlanOpen(true)}>Edit plans</button></Can>
+          <Can module="subscriptions" action="edit"><button type="button" className="adm-btn primary" onClick={() => setOffer("new")}><Icon.gift size={16} />Offer &amp; Discount</button></Can>
+        </div>
       </div>
       <ErrorNote error={error} />
+      {note && <div className="adm-note" role="status" onClick={() => setNote("")}>{note}</div>}
       {loading && !data ? <Loading /> : data && (
         <>
           <div className="adm-grid c4">
@@ -51,10 +65,21 @@ export default function Subscriptions() {
                       <p><b>{p.name}</b> <span className="adm-chip blue" style={{ marginLeft: 6 }}>{inrf(p.priceInr)}</span></p>
                       <small>{nf(p.learners)} {p.key === "pro" ? "active subscribers" : "learners"}{p.listPriceInr ? ` · struck-out price ${inrf(p.listPriceInr)}` : ""}</small>
                     </div>
+                    {p.key === "pro" && <Can module="settings" action="edit"><button type="button" className="adm-iconbtn" aria-label="Edit plan price" onClick={() => setPlanOpen(true)}><Icon.pencil size={16} /></button></Can>}
+                  </div>
+                ))}
+                {(offers.data?.coupons || []).slice(0, 4).map((c) => (
+                  <div key={c.id} style={{ alignItems: "center" }}>
+                    <span className="adm-mic small" aria-hidden><Icon.gift size={16} /></span>
+                    <div style={{ flex: 1 }}>
+                      <p><b>{c.code}</b> · {c.percent}% off <span className={`adm-chip dot ${c.live ? "green" : "gray"}`} style={{ marginLeft: 6 }}>{c.live ? "Live" : c.active ? "Ended" : "Off"}</span></p>
+                      <small>{c.message || "No message"} · used {c.used}{c.maxUses ? ` of ${c.maxUses}` : ""}</small>
+                    </div>
+                    <Can module="subscriptions" action="edit"><button type="button" className="adm-iconbtn" aria-label={`Edit ${c.code}`} onClick={() => setOffer(c)}><Icon.pencil size={16} /></button></Can>
                   </div>
                 ))}
               </div>
-              <p className="sub" style={{ marginTop: 12 }}>Change the price and struck-out price in Settings → Plan &amp; limits.</p>
+              <p className="sub" style={{ marginTop: 12 }}>Use Edit plans for the price and Offer &amp; Discount for codes. A code lowers the monthly price for as long as the learner stays subscribed.</p>
             </div>
           </div>
 
@@ -65,9 +90,9 @@ export default function Subscriptions() {
             </div>
             {tx.length === 0 ? <div className="adm-empty">No transactions yet.</div> : (
               <table className="adm-table">
-                <thead><tr><th>Learner</th><th className="num">Amount</th><th>Date</th><th>Status</th><th /></tr></thead>
+                <thead><tr><th>Learner</th><th className="num">Amount</th><th>Method</th><th>Date</th><th>Status</th><th /></tr></thead>
                 <tbody>{tx.map((t) => (
-                  <tr key={t.id}><td><Person name={t.learner.name} picture={t.learner.picture} /></td><td className="num"><b>{inrf(t.amount)}</b></td><td>{dateOf(t.at)}</td><td><StatusChip value={t.status} /></td>
+                  <tr key={t.id}><td><Person name={t.learner.name} picture={t.learner.picture} /></td><td className="num"><b>{inrf(t.amount)}</b></td><td>{METHOD[t.method] || "–"}</td><td>{dateOf(t.at)}</td><td><StatusChip value={t.status} /></td>
                     <td className="num">{t.refundable && <Can module="subscriptions" action="edit"><button type="button" className="adm-btn sm" onClick={() => { setErr(""); setReason(""); setRefund(t); }}>Refund</button></Can>}</td></tr>
                 ))}</tbody>
               </table>
@@ -83,6 +108,8 @@ export default function Subscriptions() {
           <div className="row"><button type="button" className="adm-btn" onClick={() => setRefund(null)} disabled={busy}>Cancel</button><button type="button" className="adm-btn danger" onClick={doRefund} disabled={busy || !reason.trim()}>{busy ? "Refunding…" : `Refund ${inrf(refund.amount)}`}</button></div>
         </Modal>
       )}
+      {planOpen && <PlanModal onClose={() => setPlanOpen(false)} onSaved={(m) => { setPlanOpen(false); setNote(m); reload(); }} />}
+      {offer && <OfferModal coupon={offer === "new" ? null : offer} basePrice={data?.plans?.find((p) => p.key === "pro")?.priceInr || 99} onClose={() => setOffer(null)} onSaved={(m) => { setOffer(null); setNote(m); offers.reload(); }} />}
     </div>
   );
 }
