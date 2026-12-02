@@ -15,6 +15,10 @@ const store = (attemptId) => {
   return { read, write };
 };
 
+const LANGS = [["en", "English"], ["hi", "हिन्दी (Hindi)"], ["bn", "বাংলা (Bangla)"], ["mr", "मराठी (Marathi)"]];
+const SHORT = { en: "English", hi: "हिन्दी", bn: "বাংলা", mr: "मराठी" };
+const savedLang = () => { try { const l = localStorage.getItem("quiz-lang"); return LANGS.some(([k]) => k === l) ? l : "en"; } catch { return "en"; } };
+
 export default function Quiz() {
   const { attemptId } = useParams();
   const nav = useNavigate();
@@ -32,6 +36,11 @@ export default function Quiz() {
   const [visited, setVisited] = useState([]);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [report, setReport] = useState(null); // { reason, note } while the report dialog is open
+  const [lang, setLang] = useState(savedLang);
+  const [langOpen, setLangOpen] = useState(false);
+  const [tr, setTr] = useState({}); // { hi: { [questionId]: { text, options } } }
+  const [translating, setTranslating] = useState(false);
+  const [langErr, setLangErr] = useState("");
   const startedAt = useRef(Date.now());
   const lock = useRef(false); // blocks double-clicks on Submit / Finish before React re-renders
 
@@ -49,7 +58,21 @@ export default function Quiz() {
     }).catch((e) => setErr(e.message));
   }, [attemptId]);
 
+  // fetch (once per language) the translation of every question in this quiz; English needs nothing
+  useEffect(() => {
+    if (!a || lang === "en" || tr[lang]) return;
+    let live = true;
+    setTranslating(true); setLangErr("");
+    api.post(`/practice/attempts/${attemptId}/translate`, { lang })
+      .then((r) => { if (live) setTr((t) => ({ ...t, [lang]: r.translations })); })
+      .catch((e) => { if (live) { setLangErr(e.message); setLang("en"); } })
+      .finally(() => { if (live) setTranslating(false); });
+    return () => { live = false; };
+  }, [a?.id, lang]);
+  const pickLang = (k) => { setLangOpen(false); setLangErr(""); setLang(k); try { localStorage.setItem("quiz-lang", k); } catch { /* storage unavailable */ } };
+
   const q = a?.questions[idx];
+  const tx = lang !== "en" ? tr[lang]?.[q?.id] : null; // translated text/options for the current question, when ready
   const total = a?.questions.length || 0;
   const isExpired = (x) => x && expired.includes(x.id);
 
@@ -168,12 +191,21 @@ export default function Quiz() {
           {notice && <div className="notice" role="status">{notice} <button type="button" className="link" onClick={() => setNotice("")} aria-label="Dismiss message">Dismiss</button></div>}
 
           <div className="card q-card">
-            <h2>{q.text}</h2>
+            <div className="lang">
+              <button type="button" className="lang-btn" aria-haspopup="listbox" aria-expanded={langOpen} onClick={() => setLangOpen((o) => !o)} onBlur={() => setTimeout(() => setLangOpen(false), 150)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" /></svg>
+                {translating ? "Translating…" : SHORT[lang]}
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+              {langOpen && <ul className="lang-menu" role="listbox" aria-label="Question language">{LANGS.map(([k, n]) => <li key={k} role="option" aria-selected={lang === k} className={lang === k ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); pickLang(k); }}>{n}{lang === k && <Icon.check size={13} />}</li>)}</ul>}
+            </div>
+            {langErr && <div className="error" role="alert">{langErr}</div>}
+            <h2 lang={tx ? lang : "en"} style={translating ? { opacity: 0.5 } : undefined}>{tx ? tx.text : q.text}</h2>
             <div role="radiogroup" aria-label="Answer options">
               {q.options.map((o, i) => (
                 <button key={i} type="button" role="radio" aria-checked={shown === i} disabled={q.answered || timedOut} className={`opt ${shown === i ? "sel" : ""} ${q.answered || timedOut ? "locked" : ""}`} onClick={() => setSel(i)}>
                   <span className="l" aria-hidden="true">{String.fromCharCode(65 + i)}</span>
-                  {o}
+                  {tx ? tx.options[i] : o}
                   <span className="box" aria-hidden="true">{shown === i && <Icon.check size={14} />}</span>
                 </button>
               ))}

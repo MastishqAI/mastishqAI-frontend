@@ -1278,3 +1278,12 @@ select.input option { color: var(--gray-900); }
 /* First badge: visible on its soft-blue ring (the badge art is light grey) */
 .hm-first .ring { background: #E3EFFB; overflow: hidden; }
 .hm-first .ring img { filter: drop-shadow(0 2px 4px rgba(16, 24, 40, .25)); }
+
+/* quiz language switch */
+.lang { position: relative; display: flex; justify-content: flex-end; margin: -4px 0 12px; }
+.lang-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line, #E3E8F0); border-radius: 999px; background: #fff; font: inherit; font-size: 12px; font-weight: 600; color: #4A5568; cursor: pointer; }
+.lang-btn:hover { border-color: #9AA7BA; }
+.lang-menu { position: absolute; top: 38px; right: 0; z-index: 20; min-width: 180px; margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid #E3E8F0; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+.lang-menu li { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.lang-menu li:hover { background: #F2F6FB; }
+.lang-menu li.on { color: #1F8FDB; font-weight: 700; }
