@@ -9,10 +9,9 @@ import GeneralTab from "../../components/admin/settings/GeneralTab.jsx";
 import SecurityTab from "../../components/admin/settings/SecurityTab.jsx";
 import LimitsTab from "../../components/admin/settings/LimitsTab.jsx";
 import PrivacyTab from "../../components/admin/settings/PrivacyTab.jsx";
-import IntegrationsTab from "../../components/admin/settings/IntegrationsTab.jsx";
 import BrandingTab from "../../components/admin/settings/BrandingTab.jsx";
 
-const TABS = [["general", "General"], ["security", "Security"], ["integrations", "Integrations"], ["branding", "Branding"], ["privacy", "Data & privacy"], ["limits", "Plan & limits"]];
+const TABS = [["general", "General"], ["security", "Security"], ["branding", "Branding"], ["privacy", "Data & privacy"], ["limits", "Plan & limits"]];
 const copy = (d) => ({ general: { ...d.general }, security: { ...d.security, methods: { ...d.security.methods } }, privacy: { ...d.privacy } });
 
 // A.19: Platform-wide configuration. General, Security and Data & privacy are edited together and saved with "Save changes".
@@ -58,9 +57,8 @@ export default function Settings() {
         {!edit && data && <div className="adm-note" style={{ marginBottom: 16 }}>Your role can view these settings but not change them.</div>}
         {loading && !data ? <Loading /> : data && draft && (
           <>
-            {tab === "general" && <GeneralTab data={data} draft={draft} setSection={setSection} edit={edit} isSuper={data.isSuper} integrations={data.integrations} goTab={setTab} />}
+            {tab === "general" && <GeneralTab data={data} draft={draft} setSection={setSection} edit={edit} isSuper={data.isSuper} goTab={setTab} />}
             {tab === "security" && <SecurityTab data={data} draft={draft} setSection={setSection} edit={edit} isSuper={data.isSuper} />}
-            {tab === "integrations" && <IntegrationsTab data={data} edit={edit} reload={reload} />}
             {tab === "privacy" && <PrivacyTab draft={draft} setSection={setSection} edit={edit} isSuper={data.isSuper} />}
             {tab === "limits" && <LimitsTab />}
             {tab === "branding" && (brand.data ? <BrandingTab brand={brand.data} reload={brand.reload} edit={edit} publishing={publishing} setPublishing={setPublishing} /> : brand.error ? <ErrorNote error={brand.error} /> : <Loading />)}

@@ -17,12 +17,9 @@ export function Methods({ s, set, disabled }) {
   );
 }
 
-const ABBR = { razorpay: "Rz", sendgrid: "SG", firebase: "FCM", ga4: "GA4" };
-
-export default function GeneralTab({ data, draft, setSection, edit, isSuper, integrations, goTab }) {
+export default function GeneralTab({ data, draft, setSection, edit, isSuper, goTab }) {
   const g = draft.general, s = draft.security, p = draft.privacy;
   const sup = edit && isSuper;
-  const four = ["razorpay", "sendgrid", "firebase", "ga4"].map((k) => integrations?.find((i) => i.key === k)).filter(Boolean);
   return (
     <>
       <div className="st-cols">
@@ -53,19 +50,6 @@ export default function GeneralTab({ data, draft, setSection, edit, isSuper, int
         </div>
 
         <div className="st-col">
-          <Card title="Integrations" sub="Services the platform depends on">
-            <div className="st-ints">
-              {four.map((i) => (
-                <div key={i.key} className="st-int">
-                  <span className={`st-logo ${i.key}`}>{ABBR[i.key]}</span>
-                  <div><b>{i.name}</b><small>{i.blurb}</small></div>
-                  <span className={`adm-chip dot ${i.status === "connected" ? "green" : i.status === "attention" ? "orange" : "gray"}`}>{i.status === "connected" ? "Connected" : i.status === "attention" ? "Needs attention" : "Not connected"}</span>
-                  <button type="button" className={i.status === "connected" ? "st-link" : "adm-btn sm"} onClick={() => goTab("integrations")}>{i.status === "connected" ? "Manage" : "Connect"}</button>
-                </div>
-              ))}
-            </div>
-          </Card>
-
           <Card title="Data & privacy" sub="DPDP Act 2023">
             <Row title="Keep AI chat history for" hint="Older chats are deleted automatically">
               <select className="adm-sel" value={p.chatDays} onChange={(e) => setSection("privacy", { chatDays: Number(e.target.value) })} disabled={!sup} aria-label="Keep AI chat history for">{CHAT_OPTIONS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Row>
