@@ -70,6 +70,18 @@ export default function Learners() {
   const allOn = rows.length > 0 && rows.every((r) => picked.includes(r.id));
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
+  const onDeletionTab = f.tab === "deletion";
+  const pickedRows = rows.filter((r) => picked.includes(r.id));
+  const mine = pickedRows.filter((r) => r.deletion?.byMe).length; // requests I made myself: someone else has to approve them
+  // approve or cancel the selected deletion requests (the person who asked can cancel but not approve)
+  const decide = async (what) => {
+    setBusy(true); let ok = 0, bad = "";
+    const targets = what === "approve" ? pickedRows.filter((r) => !r.deletion?.byMe) : pickedRows;
+    for (const r of targets) { try { await api.post(`/admin/learners/${r.id}/${what === "approve" ? "delete-approve" : "delete-cancel"}`, {}); ok++; } catch (e) { bad = e.message; } }
+    setBusy(false); setPicked([]); setModal(null);
+    setNote(what === "approve" ? `Deleted ${ok} ${ok === 1 ? "account" : "accounts"} for good.${bad ? ` Some failed: ${bad}` : ""}` : `Cancelled ${ok} deletion ${ok === 1 ? "request" : "requests"}.${bad ? ` Some failed: ${bad}` : ""}`);
+    reload();
+  };
   const open = (kind, ids) => { setErr(""); setReason(""); setModal({ kind, ids }); };
   const reinstate = async (l) => { try { await api.post(`/admin/learners/${l.id}/reinstate`, {}); setNote(`${l.name} can sign in again.`); reload(); } catch (e) { setNote(e.message); } };
   const submit = async (form) => {
@@ -108,8 +120,17 @@ export default function Learners() {
           <div className="adm-bulk">
             <label><input type="checkbox" checked={allOn} onChange={() => setPicked(allOn ? [] : rows.map((r) => r.id))} aria-label="Select all on this page" />{picked.length} {picked.length === 1 ? "learner" : "learners"} selected</label>
             <span>
-              <Can module="learners" action="delete"><button type="button" className="adm-btn danger soft" onClick={() => open("delete", picked)}><Icon.trash size={16} />Delete account</button></Can>
-              <Can module="learners" action="edit"><button type="button" className="adm-btn danger" onClick={() => open("suspend", picked)}><Icon.lock size={16} />Suspend</button></Can>
+              {onDeletionTab ? (
+                <>
+                  <Can module="learners" action="delete"><button type="button" className="adm-btn" onClick={() => decide("cancel")} disabled={busy}>Cancel request</button></Can>
+                  <Can module="learners" action="approve"><button type="button" className="adm-btn danger" onClick={() => setModal({ kind: "approve", ids: picked })} disabled={busy || mine === pickedRows.length} title={mine === pickedRows.length ? "You asked for these, so another admin has to approve them" : undefined}><Icon.trash size={16} />Approve deletion</button></Can>
+                </>
+              ) : (
+                <>
+                  <Can module="learners" action="delete"><button type="button" className="adm-btn danger soft" onClick={() => open("delete", picked)} disabled={pickedRows.some((r) => r.deletion)} title={pickedRows.some((r) => r.deletion) ? "A deletion request is already waiting. Use the Deletion requests tab" : undefined}><Icon.trash size={16} />Delete account</button></Can>
+                  <Can module="learners" action="edit"><button type="button" className="adm-btn danger" onClick={() => open("suspend", picked)}><Icon.lock size={16} />Suspend</button></Can>
+                </>
+              )}
             </span>
           </div>
         )}
@@ -123,7 +144,7 @@ export default function Learners() {
                   <td><Person name={l.name} sub={l.email} picture={l.picture} /></td>
                   <td>{l.exam || "–"}</td><td><PlanChip pro={l.pro} /></td><td style={{ whiteSpace: "nowrap" }}>L{l.level} · {l.levelName}</td>
                   <td className="num">{l.streak}</td><td className="num">{l.accuracy == null ? "—" : `${l.accuracy}%`}</td>
-                  <td>{l.lastActive ? ago(l.lastActive) : "Never"}</td><td><StatusChip value={l.status} /></td>
+                  <td>{l.lastActive ? ago(l.lastActive) : "Never"}</td><td><StatusChip value={l.status} />{l.deletion?.byMe && <small style={{ display: "block", color: "#667085", marginTop: 2 }}>You asked · waiting for another admin</small>}{l.deletion && !l.deletion.byMe && <small style={{ display: "block", color: "#B42318", marginTop: 2 }}>Waiting for your approval</small>}</td>
                   <td><RowMenu l={l} onSuspend={(ids) => open("suspend", ids)} onReinstate={reinstate} /></td>
                 </tr>
               ))}
@@ -145,6 +166,15 @@ export default function Learners() {
       </div>
 
       {modal?.kind === "suspend" && <SuspendModal who={modal.ids.length === 1 ? (rows.find((r) => r.id === modal.ids[0])?.name || 1) : modal.ids.length} onClose={() => setModal(null)} onSubmit={submit} busy={busy} err={err} />}
+      {modal?.kind === "approve" && (
+        <Modal title="Delete these accounts for good?" onClose={() => !busy && setModal(null)}>
+          <p>{pickedRows.filter((r) => !r.deletion?.byMe).length} {pickedRows.filter((r) => !r.deletion?.byMe).length === 1 ? "account" : "accounts"} will be removed with all progress, Mistake Bank and AI chats. Payment records are kept. This cannot be undone.{mine > 0 ? ` ${mine} you asked for yourself will be skipped.` : ""}</p>
+          <div className="row">
+            <button type="button" className="adm-btn" onClick={() => setModal(null)} disabled={busy}>Cancel</button>
+            <button type="button" className="adm-btn danger" onClick={() => decide("approve")} disabled={busy}>{busy ? "Deleting…" : "Delete for good"}</button>
+          </div>
+        </Modal>
+      )}
       {modal?.kind === "delete" && (
         <Modal title={modal.kind === "suspend" ? `Suspend ${modal.ids.length === 1 ? "this learner" : `${modal.ids.length} learners`}?` : `Delete ${modal.ids.length === 1 ? "this account" : `${modal.ids.length} accounts`}?`} onClose={() => !busy && setModal(null)}>
           <p>{modal.kind === "suspend"
