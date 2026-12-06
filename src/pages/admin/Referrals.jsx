@@ -32,7 +32,7 @@ export default function Referrals() {
     <div className="adm-page">
       <div className="adm-head">
         <div><h1>Referrals</h1><p>Learners invite friends with their code. Both get bonus AI chats when the friend finishes their first level.</p></div>
-        <Can module="referrals" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls("/admin/referrals-export", "referrals.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export xls</button></Can>
+        <Can module="referrals" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls("/admin/referrals-export", "referrals.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export</button></Can>
       </div>
       <ErrorNote error={error || err} />
       {note && <div className="adm-note" role="status" onClick={() => setNote("")}>{note}</div>}
@@ -51,7 +51,7 @@ export default function Referrals() {
                 <div><h3>Referral funnel</h3><div className="sub">Friends who joined in the last {days} days</div></div>
                 <select className="adm-sel" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period"><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option></select>
               </div>
-              <Bars rows={data.funnel.map((f, i) => ({ label: f.label, n: f.n, right: i > 1 && top ? `${nf(f.n)} · ${Math.round((f.n / top) * 100)}%` : nf(f.n) }))} />
+              <Bars rows={data.funnel.map((f, i) => ({ label: f.label, n: f.n, right: i > 0 && top ? `${nf(f.n)} · ${Math.round((f.n / top) * 100)}%` : nf(f.n) }))} />
             </div>
             <div className="adm-card">
               <div className="hd"><div><h3>Reward rules</h3><div className="sub">Applied {data.rules.trigger}</div></div></div>

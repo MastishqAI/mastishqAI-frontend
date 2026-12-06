@@ -9,6 +9,7 @@ import { prepareImage } from "../components/Attachments.jsx";
 import { Avatar, LogoMark } from "../components/ui.jsx";
 import MoreMenu from "../components/MoreMenu.jsx";
 import Markdown from "../components/Markdown.jsx";
+import { AiBack, AiErrorSheet, AiResting, useAiStatus } from "../components/AiNotice.jsx";
 
 const SUGGEST = ["Explain Newton's Laws of Motion", "Solve this algebra quadratic equation", "Summarize cellular respiration in biology", "Help me understand photosynthesis step-by-step"];
 
@@ -34,6 +35,8 @@ export default function Ask() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  const ai = useAiStatus();                        // paused by an admin?
+  const [failed, setFailed] = useState(null);      // the question that could not be answered (AI error sheet)
   const [paying, setPaying] = useState(false);
   const [files, setFiles] = useState([]);          // new files waiting to be sent: { id, name, mime, pages }
   const [chatFiles, setChatFiles] = useState([]); // files already part of this chat: { id, name }
@@ -78,7 +81,13 @@ export default function Ask() {
       setConvoId(r.conversationId);
       setMsgs((m) => [...m, { role: "assistant", content: r.reply }]);
       list.reload();
-    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.paused || e.status === 0 || e.status >= 500) {
+        // the question did not go through: take it off the screen and keep it in the box
+        setMsgs((m) => m.slice(0, -1)); setText(message);
+        if (e.paused) ai.markPaused(); else setFailed(message);
+      } else setErr(e.message);
+    } finally { setBusy(false); }
   };
 
   // arrive from "Ask why" with a prefilled question
@@ -179,7 +188,7 @@ export default function Ask() {
         <button type="button" className="ask-menu" onClick={() => setDrawer(true)} aria-label="Open your chats"><Icon.menu size={16} /> Chats</button>
         {msgs.length > 0 && (
           <div className="chat-head">
-            <b>{title || "New chat"}</b><span><i />Mastishq AI is ready</span>
+            <b>{title || "New chat"}</b><span className={ai.paused ? "rest" : ""}><i />{ai.paused ? "Mastishq AI is resting" : "Mastishq AI is ready"}</span>
             {chatFiles.length > 0 && (
               <div className="head-files" aria-label="Files used in this chat">
                 <em>Using</em>
@@ -188,15 +197,17 @@ export default function Ask() {
             )}
           </div>
         )}
+        {ai.back && <AiBack onClose={ai.dismissBack} />}
         <div className="msgs">
-          {!msgs.length && (
+          {ai.paused && <AiResting status={ai} />}
+          {!ai.paused && !msgs.length && (
             <div className="empty-chat">
               <h2>Ask anything with <b>Mastishq AI</b></h2>
               <p>Your AI-powered study companion. Ask doubts, get explanations, and learn faster.</p>
               <div className="sugg">{SUGGEST.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>
             </div>
           )}
-          {msgs.map((m, i) => (
+          {!ai.paused && msgs.map((m, i) => (
             <div key={i} className={`row ${m.role === "user" ? "u" : "a"}`}>
               {m.role !== "user" && <span className="ai-av" aria-hidden="true"><LogoMark size={16} /></span>}
               <div className="col">
@@ -208,7 +219,7 @@ export default function Ask() {
               </div>
             </div>
           ))}
-          {busy && <div className="row a"><span className="ai-av" aria-hidden="true"><LogoMark size={16} /></span><div className="col"><div className="m ai"><span className="typing"><i /><i /><i /></span></div></div></div>}
+          {busy && !ai.paused && <div className="row a"><span className="ai-av" aria-hidden="true"><LogoMark size={16} /></span><div className="col"><div className="m ai"><span className="typing"><i /><i /><i /></span></div></div></div>}
           {err && <div className="error">{err}</div>}
           <div ref={endRef} />
         </div>
@@ -228,12 +239,13 @@ export default function Ask() {
           )}
           <div className="c-row">
           <button type="button" className="icon-btn" style={{ background: "none", border: 0, color: "var(--gray-500)" }} onClick={() => pick.current?.click()} aria-label="Attach a file" disabled={reading > 0}><Icon.clip size={18} /></button>
-          <input placeholder={files.length || chatFiles.length ? "Ask about your attached file…" : "Ask a follow-up or start a new topic..."} value={text} onChange={(e) => setText(e.target.value)} />
+          <input disabled={ai.paused} placeholder={ai.paused ? "Doubt chat is paused right now" : files.length || chatFiles.length ? "Ask about your attached file…" : "Ask a follow-up or start a new topic..."} value={text} onChange={(e) => setText(e.target.value)} />
           <button type="button" onClick={voice} aria-label={listening ? "Stop voice input" : "Voice input"} aria-pressed={listening} className={listening ? "mic on" : "mic"}><Icon.mic size={18} /></button>
-          <button className="send" disabled={busy || reading > 0 || (!text.trim() && !files.length)} aria-label="Send"><Icon.send size={20} /></button>
+          <button className="send" disabled={ai.paused || busy || reading > 0 || (!text.trim() && !files.length)} aria-label="Send"><Icon.send size={20} /></button>
           </div>
         </form>
       </section>
+      {failed && <AiErrorSheet onClose={() => setFailed(null)} onRetry={() => { const q = failed; setFailed(null); send(q); }} />}
     </div>
   );
 }

@@ -133,4 +133,4 @@
 .adm-modal .row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
 @media (max-width: 1100px) { .adm-grid.c4 { grid-template-columns: repeat(2, 1fr); } .adm-grid.s2, .adm-grid.s3, .adm-grid.s2b, .adm-cols { grid-template-columns: 1fr; } }
-@media (max-width: 800px) { .adm { flex-direction: column; } .adm-side { position: static; width: 100%; height: auto; } .adm-search { display: none; } .adm-page { padding: 24px 16px 40px; } .adm-top { padding: 0 16px; } .adm-grid.c3, .adm-grid.c2 { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .adm-page { padding: 24px 16px 40px; } .adm-top { padding: 0 16px; } .adm-grid.c3, .adm-grid.c2 { grid-template-columns: 1fr; } }

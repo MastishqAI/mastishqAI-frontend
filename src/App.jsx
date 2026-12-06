@@ -57,7 +57,7 @@ function useTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
     if (pathname.startsWith("/legal")) return;
-    if (pathname.startsWith("/admin")) { document.title = "Admin · Mastishq.ai"; return; }
+    if (pathname.startsWith("/admin")) return;      // the admin pages set their own "<Page> · Admin" title
     const t = TITLES[pathname] || (pathname.startsWith("/quiz/") ? "Quiz" : pathname.startsWith("/result/") ? "Stage result" : pathname.startsWith("/review/") ? "Review answers" : "Page not found");
     document.title = `${t} · Mastishq.ai`;
   }, [pathname]);

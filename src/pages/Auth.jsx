@@ -50,8 +50,8 @@ export function GoogleButton({ onToken, onError }) {
 
   return (
     <div style={{ position: "relative" }}>
-      <button className="google" type="button" onClick={() => !ready && onError?.("Google sign-in isn't available right now. Please try again in a moment.")}>
-        <GoogleG /> Continue With Google
+      <button className="google" type="button" aria-hidden={ready || undefined} tabIndex={ready ? -1 : undefined} onClick={() => !ready && onError?.("Google sign-in isn't available right now. Please try again in a moment.")}>
+        <GoogleG /> Continue with Google
       </button>
       <div ref={overlay} className="gsi" style={{ position: "absolute", inset: 0, opacity: 0.0001, overflow: "hidden", display: "flex", justifyContent: "center", alignItems: "center", cursor: "pointer" }} />
     </div>

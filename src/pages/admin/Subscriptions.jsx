@@ -35,8 +35,8 @@ export default function Subscriptions() {
       <div className="adm-head">
         <div><h1>Subscriptions &amp; revenue</h1><p>Pro monthly auto-pay and payments · all amounts in INR, incl. GST</p></div>
         <div className="adm-pill" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <Can module="subscriptions" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/payments-export${status ? `?status=${status}` : ""}`, "payments.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export xls</button></Can>
-          <Can module="settings" action="edit"><button type="button" className="adm-btn primary" onClick={() => setPlanOpen(true)}>Edit plans</button></Can>
+          <Can module="subscriptions" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/payments-export${status ? `?status=${status}` : ""}`, "payments.xls").catch((e) => setErr(e.message))}><Icon.download size={16} />Export</button></Can>
+          <Can module="settings" action="edit"><button type="button" className="adm-btn primary" onClick={() => setPlanOpen(true)}><Icon.pencil size={16} />Edit plans</button></Can>
           <Can module="subscriptions" action="edit"><button type="button" className="adm-btn primary" onClick={() => setOffer("new")}><Icon.gift size={16} />Offer &amp; Discount</button></Can>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function Subscriptions() {
           <div className="adm-grid s3">
             <div className="adm-card">
               <div className="hd"><div><h3>Revenue</h3><div className="sub">Paid, per month · last 12 months</div></div></div>
-              <BarChart data={data.months.map((m) => m.amount)} labels={data.months.map((m, i) => [i, m.label])} format={(v) => inrShort(v)} highlight={data.months[best].amount ? best : -1} />
+              <BarChart data={data.months.map((m) => m.amount)} labels={data.months.map((m, i) => [i, m.label])} emptyText="No payments yet" format={(v) => inrShort(v)} highlight={data.months[best].amount ? best : -1} />
             </div>
             <div className="adm-card">
               <div className="hd"><div><h3>Plans</h3><div className="sub">Shown on the Plans screen in the app</div></div></div>
@@ -88,15 +88,13 @@ export default function Subscriptions() {
               <div><h3>Recent transactions</h3><div className="sub">Razorpay orders, newest first</div></div>
               <select className="adm-sel" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="pending">Pending</option><option value="refunded">Refunded</option></select>
             </div>
-            {tx.length === 0 ? <div className="adm-empty">No transactions yet.</div> : (
-              <table className="adm-table">
+            <table className="adm-table">
                 <thead><tr><th>Learner</th><th className="num">Amount</th><th>Method</th><th>Date</th><th>Status</th><th /></tr></thead>
-                <tbody>{tx.map((t) => (
+                <tbody>{tx.length === 0 && <tr><td colSpan={6}><div className="adm-empty"><Icon.fileText size={22} /><b>{status ? "No transactions with this status" : "No transactions yet"}</b><span>{status ? "Try another status." : "Payments from Razorpay appear here as learners subscribe."}</span></div></td></tr>}{tx.map((t) => (
                   <tr key={t.id}><td><Person name={t.learner.name} picture={t.learner.picture} /></td><td className="num"><b>{inrf(t.amount)}</b></td><td>{METHOD[t.method] || "–"}</td><td>{dateOf(t.at)}</td><td><StatusChip value={t.status} /></td>
                     <td className="num">{t.refundable && <Can module="subscriptions" action="edit"><button type="button" className="adm-btn sm" onClick={() => { setErr(""); setReason(""); setRefund(t); }}>Refund</button></Can>}</td></tr>
                 ))}</tbody>
               </table>
-            )}
           </div>
         </>
       )}

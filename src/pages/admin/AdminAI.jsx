@@ -59,7 +59,7 @@ function Overview({ data, day, setDay, reload }) {
         <div className="adm-card">
           <div className="hd"><div><h3>Conversations by hour</h3><div className="sub">{day === "week" ? "Last 7 days" : day === "yesterday" ? "Yesterday" : "Today"}{data.peakHour != null ? ` · peak at ${String(data.peakHour).padStart(2, "0")}:00` : ""}</div></div>
             <select className="adm-sel" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Period"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Last 7 days</option></select></div>
-          <BarChart data={data.byHour} labels={[[0, "00:00"], [3, "03:00"], [6, "06:00"], [9, "09:00"], [12, "12:00"], [15, "15:00"], [18, "18:00"], [21, "21:00"], [23, "23:00"]]} highlight={data.peakHour ?? -1} />
+          <BarChart data={data.byHour} labels={[[0, "00:00"], [3, "03:00"], [6, "06:00"], [9, "09:00"], [12, "12:00"], [15, "15:00"], [18, "18:00"], [21, "21:00"], [23, "23:00"]]} highlight={data.peakHour ?? -1} emptyText="No conversations yet" />
         </div>
         <div className="adm-card">
           <div className="hd"><div><h3>Usage by feature</h3><div className="sub">Share of today&apos;s AI requests</div></div></div>

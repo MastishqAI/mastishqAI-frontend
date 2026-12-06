@@ -147,7 +147,6 @@ export default function LearnerDetail() {
                       <div className="adm-switchrow"><span>Show on leaderboard</span><Switch checked={l.controls.leaderboard} onChange={(v) => setControl("leaderboard", v)} label="Show on leaderboard" /></div>
                       <div className="adm-switchrow"><span>Referral rewards</span><Switch checked={l.controls.referrals} onChange={(v) => setControl("referrals", v)} label="Referral rewards" /></div>
                     </div>
-                    <button type="button" className="adm-btn" style={{ width: "100%", marginTop: 8 }} disabled={!l.canReset} title={l.canReset ? "" : "This learner signs in with Google, so there is no password"} onClick={() => open("reset")}><Icon.mail size={16} />Send password reset link</button>
                   </Can>
                   <Can module="learners" action="delete">
                     <div className="adm-danger">

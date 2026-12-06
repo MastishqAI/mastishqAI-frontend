@@ -28,7 +28,7 @@ export default function Subjects() {
   return (
     <div className="adm-page">
       <div className="adm-head">
-        <div><h1>Subjects</h1><p>{data ? `${data.subjects.length} subjects` : "Subjects"} · learners pick from these while signing up in the Mastishq app</p></div>
+        <div><h1>Subjects</h1><p>Learners pick one of these tags while onboarding</p></div>
         <Can module="subjects" action="create"><button type="button" className="adm-btn primary" onClick={() => open({ kind: "add" })}><Icon.plus size={16} />Add subject</button></Can>
       </div>
       <ErrorNote error={error} />
@@ -36,12 +36,12 @@ export default function Subjects() {
         <div className="adm-filters"><div className="adm-search"><Icon.search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search subjects" aria-label="Search subjects" /></div></div>
         {loading && !data ? <Loading /> : (
           <table className="adm-table">
-            <thead><tr><th>Subject name</th><th className="num">Learners</th><th className="num">Bank questions</th><th className="num">Actions</th></tr></thead>
+            <thead><tr><th>Subject name</th><th className="num">Actions</th></tr></thead>
             <tbody>{rows.map((s) => (
               <tr key={s.name}>
-                <td><b>{s.name}</b></td><td className="num">{nf(s.learners)}</td><td className="num">{nf(s.questions)}</td>
-                <td className="num"><Can module="subjects" action="edit"><button type="button" className="adm-btn sm" onClick={() => open({ kind: "rename", name: s.name })} aria-label={`Rename ${s.name}`}><Icon.pencil size={14} /></button></Can>{" "}
-                  <Can module="subjects" action="delete"><button type="button" className="adm-btn sm" onClick={() => open({ kind: "delete", name: s.name, ...s })} aria-label={`Delete ${s.name}`}><Icon.trash size={14} /></button></Can></td>
+                <td><b>{s.name}</b></td>
+                <td className="num"><Can module="subjects" action="edit"><button type="button" className="adm-iconbtn" onClick={() => open({ kind: "rename", name: s.name })} aria-label={`Rename ${s.name}`} title="Rename"><Icon.pencil size={18} /></button></Can>
+                  <Can module="subjects" action="delete"><button type="button" className="adm-iconbtn" onClick={() => open({ kind: "delete", name: s.name, ...s })} aria-label={`Delete ${s.name}`} title="Delete"><Icon.trash size={18} /></button></Can></td>
               </tr>
             ))}</tbody>
           </table>

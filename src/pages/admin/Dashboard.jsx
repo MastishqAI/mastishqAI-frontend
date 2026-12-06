@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth.jsx";
 import { Can } from "../../components/admin/AdminCtx.jsx";
-import { actionLabel } from "../../components/admin/more.jsx";
+import { Icon } from "../../components/icons.jsx";
+import { actionLabel, downloadXls } from "../../components/admin/more.jsx";
 import { useGet } from "../../hooks";
-import { Bars, Donut, ErrorNote, LineChart, Loading, Person, PlanChip, Stat, StatusChip, ago, changeText, dateOf, inrShort, inrf, nf, shortDate } from "../../components/admin/parts.jsx";
+import { Bars, Donut, ErrorNote, LineChart, Loading, Person, PlanChip, Stat, StatusChip, ago, changeText, dateOf, inrShort, inrf, nf, nice, shortDate } from "../../components/admin/parts.jsx";
 
 const actionText = (a) => `${actionLabel(a.action).toLowerCase()}${a.target ? `: ${a.target}` : ""}${a.detail?.reason ? ` (${a.detail.reason})` : ""}`;
 const initials = (n = "") => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -16,7 +17,8 @@ export default function Dashboard() {
   const { data, loading, error } = useGet(`/admin/overview?days=${days}`);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const first = (user?.name || "").split(" ")[0];
+  const first = nice(user?.name || "").split(" ")[0];
+  const [exportErr, setExportErr] = useState("");
   const k = data?.kpis;
 
   const weekLabels = data ? Array.from({ length: 12 }, (_, i) => shortDate(new Date(new Date(data.growth.from).getTime() + i * data.growth.weekMs))) : [];
@@ -28,23 +30,26 @@ export default function Dashboard() {
           <p>Here&apos;s what&apos;s happening across Mastishq · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</p>
         </div>
         <div className="adm-actions">
-          <select className="adm-sel" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
-            <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
-          </select>
+          <span className="adm-datesel"><Icon.calendar size={16} />
+            <select className="adm-sel" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
+              <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
+            </select>
+          </span>
+          <Can module="dashboard"><button type="button" className="adm-btn primary" onClick={() => downloadXls(`/admin/overview-export?days=${days}`, "dashboard-report.xls").catch((e) => setExportErr(e.message))}><Icon.download size={16} />Export report</button></Can>
         </div>
       </div>
-      <ErrorNote error={error} />
+      <ErrorNote error={error || exportErr} />
       {loading && !data ? <Loading /> : data && (
         <>
           <div className="adm-grid c4">
             <Stat tone="blue" label="Total learners" value={nf(k.learners.total)} sub={`${nf(k.learners.joined)} joined · ${changeText(k.learners.change, `vs previous ${days} days`)}`} />
-            <Stat label="Active today" value={nf(k.activeToday.n)} sub={`${k.activeToday.pctOfAll}% of all learners`} />
+            <Stat label="Daily active learners" value={nf(k.activeToday.n)} sub={`${k.activeToday.pctOfAll}% of all learners`} />
             <Stat tone="green" label="Pro subscribers" value={nf(k.pro.n)} sub={`${k.pro.pctOfAll}% of learners`} />
-            <Stat label={`Revenue · last ${days} days`} value={inrShort(k.revenue.amount)} sub={`${k.revenue.payments} payments · ${changeText(k.revenue.change, "vs previous")}`} subClass={k.revenue.change >= 0 ? "up" : "down"} />
+            <Stat label="Monthly recurring revenue" value={inrShort(k.mrr)} sub={`${inrShort(k.revenue.amount)} in the last ${days} days · ${changeText(k.revenue.change, "vs previous")}`} subClass={k.revenue.change >= 0 ? "up" : "down"} />
           </div>
           <div className="adm-grid c2">
-            <Stat label="AI calls today" value={nf(k.aiCallsToday)} sub={`AI spend today ${inrf(data.ai.spendTodayInr)}`} />
-            <Stat tone="red" label="Open reports" value={nf(k.openReports.n)} sub={`${nf(k.openReports.tickets)} open support tickets`} />
+            <Stat label="Questions attempted today" value={nf(k.questionsToday)} sub={`${nf(k.aiCallsToday)} AI calls · AI spend today ${inrf(data.ai.spendTodayInr)}`} />
+            <Stat tone="red" label="Open reports" value={nf(k.openReports.n)} sub={`${nf(k.openReports.tickets)} open support ticket${k.openReports.tickets === 1 ? "" : "s"}`} />
           </div>
 
           <div className="adm-grid s3">
@@ -64,6 +69,10 @@ export default function Dashboard() {
               <div className="adm-donut"><Donut pct={k.pro.pctOfAll} /><div><b>{nf(data.planMix.pro)} Pro</b><small>{k.pro.pctOfAll}% of {nf(k.learners.total)} learners</small></div></div>
               <div style={{ marginTop: 20 }}>
                 <Bars rows={[{ label: "Free", n: data.planMix.free }, { label: `Pro · monthly (${inrf(data.planMix.priceInr)})`, n: data.planMix.pro }]} />
+              </div>
+              <div className="adm-two">
+                <div><small>Churn · last 30 days</small><b>{k.churn.pct}%</b><small>{nf(k.churn.n)} stopped paying</small></div>
+                <div><small>Learners on Pro</small><b>{k.pro.pctOfAll}%</b><small>{nf(k.pro.n)} of {nf(k.learners.total)}</small></div>
               </div>
             </div>
           </div>
@@ -90,7 +99,7 @@ export default function Dashboard() {
             {data.activity.length === 0 ? <div className="adm-empty">No admin actions yet. Suspending or reinstating a learner will show up here.</div> : (
               <div className="adm-list">
                 {data.activity.map((a) => (
-                  <div key={a.id}><span className="dot">{initials(a.actor)}</span><div><p><b>{a.actor}</b> {actionText(a)}</p><small>{ago(a.at)}</small></div></div>
+                  <div key={a.id}><span className="dot">{initials(a.actor)}</span><div><p><b>{nice(a.actor)}</b> {actionText(a)}</p><small>{ago(a.at)}</small></div></div>
                 ))}
               </div>
             )}

@@ -24,6 +24,9 @@ export function ago(d) {
 }
 export const changeText = (c, label) => (c == null ? label : `${c >= 0 ? "+" : ""}${c}% ${label}`);
 
+// "akash srivastava" -> "Akash Srivastava"; names that already have capitals are left alone
+export const nice = (n = "") => { const t = String(n || ""); return t && t === t.toLowerCase() ? t.replace(/(^|[\s'-])([a-z])/g, (_m, a, b) => a + b.toUpperCase()) : t; };
+
 // ---- small pieces ----
 export function Stat({ tone = "", label, value, sub, subClass = "" }) {
   return (
@@ -46,7 +49,7 @@ export function Person({ name, sub, picture }) {
   return (
     <div className="adm-who">
       <Avatar user={{ name, picture }} />
-      <div><b>{name}</b>{sub ? <small>{sub}</small> : null}</div>
+      <div><b>{nice(name)}</b>{sub ? <small>{sub}</small> : null}</div>
     </div>
   );
 }
@@ -113,17 +116,19 @@ export function LineChart({ labels, series }) {
           </g>
         );
       }))}
-      {labels.map((l, i) => (i % 2 === 0 || i === labels.length - 1) && <text key={i} x={x(i)} y={H - 8} fontSize="11" fill="#6B7280" textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
+      {labels.map((l, i) => (i === labels.length - 1 || (i % 2 === 0 && labels.length - 1 - i >= 2)) && <text key={i} x={x(i)} y={H - 8} fontSize="11" fill="#6B7280" textAnchor={i === 0 ? "start" : i === labels.length - 1 ? "end" : "middle"}>{l}</text>)}
     </svg>
   );
 }
 
-export function BarChart({ data, labels, color = "#3EAEF0", highlight, height = 190, format = (v) => v.toLocaleString("en-IN") }) {
+export function BarChart({ data, labels, color = "#3EAEF0", highlight, height = 190, emptyText = "No data yet", format = (v) => v.toLocaleString("en-IN") }) {
   const W = 640, P = { l: 4, r: 4, t: 20, b: 26 };
   const max = Math.max(1, ...data);
   const bw = (W - P.l - P.r) / data.length;
   return (
     <svg className="adm-chart" viewBox={`0 0 ${W} ${height}`} role="img" aria-label="Bar chart">
+      {[0, 1, 2, 3].map((g) => { const gy = height - P.b - (g / 3) * (height - P.t - P.b); return <line key={g} x1={P.l} x2={W - P.r} y1={gy} y2={gy} stroke={g ? "#EEF0F3" : "#D0D5DD"} />; })}
+      {data.every((v) => !v) && <text x={W / 2} y={(height - P.b) / 2 + 4} fontSize="13" fill="#667085" textAnchor="middle">{emptyText}</text>}
       {data.map((v, i) => {
         const h = (v / max) * (height - P.t - P.b);
         return (

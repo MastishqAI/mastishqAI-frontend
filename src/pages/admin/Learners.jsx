@@ -103,7 +103,7 @@ export default function Learners() {
     <div className="adm-page">
       <div className="adm-head">
         <div><h1>Learners</h1><p>{data ? `${nf(c.all)} learners` : "Learners"} · manage accounts, plans, access and progress</p></div>
-        <Can module="learners" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/learners-export?${filters}`, "learners.xls").catch((e) => setNote(e.message))}><Icon.download size={16} />Export xls</button></Can>
+        <Can module="learners" action="export"><button type="button" className="adm-btn" onClick={() => downloadXls(`/admin/learners-export?${filters}${picked.length ? `&ids=${picked.join(",")}` : ""}`, "learners.xls").catch((e) => setNote(e.message))}><Icon.download size={16} />{picked.length ? `Export selected (${picked.length})` : "Export xls"}</button></Can>
       </div>
       <Tabs value={f.tab} onChange={(tab) => set({ tab: tab === "all" ? "" : tab })} tabs={[{ key: "all", label: "All", count: c?.all }, { key: "active", label: "Active", count: c?.active }, { key: "suspended", label: "Suspended", count: c?.suspended }, { key: "deletion", label: "Deletion requests", count: c?.deletion }]} />
       <ErrorNote error={error} />

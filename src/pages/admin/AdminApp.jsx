@@ -5,7 +5,8 @@ import "../../admin2.css";
 import api from "../../api";
 import { useAuth } from "../../auth.jsx";
 import { Icon } from "../../components/icons.jsx";
-import { Avatar, Logo } from "../../components/ui.jsx";
+import { Avatar, Logo, useBrand } from "../../components/ui.jsx";
+import { nice } from "../../components/admin/parts.jsx";
 import { AdminCtx, makeCan, useAdmin } from "../../components/admin/AdminCtx.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Learners from "./Learners.jsx";
@@ -40,11 +41,18 @@ const titleFor = (pathname) => {
   return hit ? hit[0] : "Admin";
 };
 
-function Sidebar({ user, onLogout }) {
+// the Figma sidebar mark (blue square + open book); a logo published in Settings > Branding replaces it
+function Brand() {
+  const brand = useBrand();
+  if (brand?.logo) return <Logo size={26} text={20} to="/admin" />;
+  return <NavLink to="/admin" className="adm-brandlink" aria-label="Mastishq.ai dashboard"><span className="adm-mark" aria-hidden><Icon.bookOpen size={18} /></span><b className="adm-brand-name">Mastishq.ai</b></NavLink>;
+}
+
+function Sidebar({ user, onLogout, open, onClose }) {
   const { me, can } = useAdmin();
   return (
-    <aside className="adm-side" aria-label="Admin navigation">
-      <div className="adm-brand"><Logo size={26} text={20} to="/admin" /><span className="tag">Admin</span></div>
+    <aside className={`adm-side${open ? " open" : ""}`} aria-label="Admin navigation">
+      <div className="adm-brand"><Brand /><span className="tag">Admin</span><button type="button" className="adm-iconbtn adm-closenav" onClick={onClose} aria-label="Close menu"><Icon.x size={18} /></button></div>
       <nav className="adm-nav">
         {NAV.map(([group, items]) => {
           const shown = items.filter(([, , , mod, superOnly]) => (superOnly ? me.isSuper : can(mod)));
@@ -55,7 +63,7 @@ function Sidebar({ user, onLogout }) {
               {shown.map(([label, path, icon]) => {
                 const I = Icon[icon];
                 const count = path === "/admin/reports" ? me.badges?.reports || 0 : 0;      // learner reports nobody has opened yet
-                return <NavLink key={path} to={path} end={path === "/admin"} className={({ isActive }) => (isActive ? "on" : "")}><I size={20} />{label}{count > 0 && <span className="adm-count-badge" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span>}</NavLink>;
+                return <NavLink key={path} to={path} end={path === "/admin"} onClick={onClose} className={({ isActive }) => (isActive ? "on" : "")}><I size={20} />{label}{count > 0 && <span className="adm-count-badge" aria-label={`${count} new`}>{count > 99 ? "99+" : count}</span>}</NavLink>;
               })}
             </div>
           );
@@ -63,29 +71,53 @@ function Sidebar({ user, onLogout }) {
       </nav>
       <div className="adm-me">
         <Avatar user={user} />
-        <div><b>{user.name}</b><small>{me.roleName}{me.isOwner ? " · Owner" : ""}</small></div>
-        <button type="button" onClick={onLogout} aria-label="Sign out"><Icon.logOut size={18} /></button>
+        <div><b>{nice(user.name)}</b><small>{me.roleName}{me.isOwner ? " · Owner" : ""}</small></div>
+        <button type="button" onClick={onLogout} aria-label="Sign out" title="Sign out"><Icon.logOut size={18} /></button>
       </div>
     </aside>
   );
 }
 
-const shortName = (n = "") => { const w = n.trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : n; };
+const shortName = (n = "") => { const w = nice(n).trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0]}.` : nice(n); };
 
-function Topbar({ user }) {
+// search learners, admins and questions from the top bar
+function Search() {
+  const nav = useNavigate();
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setRes(null); return undefined; }
+    const h = setTimeout(() => api.get(`/admin/search?q=${encodeURIComponent(t)}`).then(setRes).catch(() => setRes(null)), 250);
+    return () => clearTimeout(h);
+  }, [q]);
+  const go = (path) => { setOpen(false); setQ(""); setRes(null); nav(path); };
+  const groups = res ? [["Learners", res.learners, (x) => `/admin/learners/${x.id}`], ["Admins", res.admins, () => "/admin/team"]].filter(([, list]) => list.length) : [];
+  return (
+    <form className="adm-search" role="search" onSubmit={(e) => { e.preventDefault(); go(`/admin/learners?q=${encodeURIComponent(q.trim())}`); }}>
+      <Icon.search size={18} />
+      <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Search learners, admins…" aria-label="Search learners and admins" />
+      {open && q.trim().length >= 2 && (
+        <div className="adm-sdrop" role="listbox">
+          {groups.length === 0 ? <p className="adm-sempty">{res ? "No matches. Press Enter to search learners." : "Searching…"}</p> : groups.map(([name, list, to]) => (
+            <div key={name}><h6>{name}</h6>{list.map((x) => <button type="button" key={x.id} role="option" onMouseDown={(e) => { e.preventDefault(); go(to(x)); }}><b>{nice(x.name)}</b>{x.sub ? <small>{x.sub}</small> : null}</button>)}</div>
+          ))}
+        </div>
+      )}
+    </form>
+  );
+}
+
+function Topbar({ user, onMenu, menuOpen }) {
   const { pathname } = useLocation();
   const nav = useNavigate();
   const { me, can } = useAdmin();
-  const [q, setQ] = useState("");
   return (
     <header className="adm-top">
+      <button type="button" className="adm-iconbtn adm-burger" onClick={onMenu} aria-label="Open menu" aria-expanded={menuOpen}><Icon.menu size={22} /></button>
       <div className="adm-crumb">Admin console<i>›</i><b>{titleFor(pathname)}</b></div>
-      {can("learners") && (
-        <form className="adm-search" role="search" onSubmit={(e) => { e.preventDefault(); nav(`/admin/learners?q=${encodeURIComponent(q.trim())}`); }}>
-          <Icon.search size={18} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search learners by name…" aria-label="Search learners" />
-        </form>
-      )}
+      {(can("learners") || me.isSuper) && <Search />}
       <span className="adm-status" style={can("learners") ? undefined : { marginLeft: "auto" }}>All systems normal</span>
       {can("reports") && <button type="button" className="adm-iconbtn adm-bell" aria-label="Reported questions" title="Reported questions" onClick={() => nav("/admin/reports")}><Icon.bell size={20} />{me.badges?.reports > 0 && <i className="dot" />}</button>}
       <a className="adm-iconbtn" href="/support" target="_blank" rel="noopener noreferrer" aria-label="Help" title="Help"><Icon.helpCircle size={20} /></a>
@@ -121,6 +153,16 @@ export default function AdminApp() {
   const [me, setMe] = useState(null);
   const [err, setErr] = useState("");
   const isAdmin = user?.role === "admin";
+  const { pathname } = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => { setNavOpen(false); }, [pathname]);
+  useEffect(() => { document.title = `${titleFor(pathname)} · Admin`; }, [pathname]);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const k = (e) => e.key === "Escape" && setNavOpen(false);
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [navOpen]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -150,9 +192,10 @@ export default function AdminApp() {
   return (
     <AdminCtx.Provider value={ctx}>
       <div className="adm">
-        <Sidebar user={user} onLogout={logout} />
+        <Sidebar user={user} onLogout={logout} open={navOpen} onClose={() => setNavOpen(false)} />
+        {navOpen && <div className="adm-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
         <div className="adm-main">
-          <Topbar user={user} />
+          <Topbar user={user} onMenu={() => setNavOpen(true)} menuOpen={navOpen} />
           <Routes>
             <Route index element={<Home />} />
             <Route path="learners" element={<Guard module="learners"><Learners /></Guard>} />

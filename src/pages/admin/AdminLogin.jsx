@@ -17,6 +17,7 @@ export default function AdminLogin() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => { document.title = "Sign in · Admin"; }, []);
   useEffect(() => {
     if (!token) return;
     api.get(`/admin-invite/${encodeURIComponent(token)}`).then(setInvite).catch((e) => setErr(e.message));

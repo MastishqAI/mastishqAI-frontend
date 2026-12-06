@@ -243,3 +243,95 @@ textarea.adm-in { height: auto; min-height: 84px; padding: 10px 14px; resize: ve
 .dz-impact { margin: 12px 0; padding-left: 18px; font-size: 14px; line-height: 22px; } .dz-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; } .dz-foot small { font-size: 13px; color: var(--gray-500); }
 .dz-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .dz-checks label { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--gray-200); border-radius: 12px; cursor: pointer; } .dz-checks label.on { border-color: var(--blue-300, #7CCBF3); background: var(--blue-25, #F2F9FE); } .dz-checks b { display: block; font-size: 14px; } .dz-checks small { display: block; margin-top: 2px; font-size: 12px; color: var(--gray-500); } .dz-checks input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--blue-500, #36A9E8); }
 .adm-mic.red { background: #FEF3F2; color: #D92D20; }
+
+/* ---------- QA pass: Figma vs live ---------- */
+/* layout tokens: 24px gaps, 2:1 chart/side split, page title 28px */
+.adm-grid { gap: 24px; }
+.adm-grid + .adm-grid, .adm-grid + .adm-card, .adm-card + .adm-grid, .adm-card + .adm-card { margin-top: 24px; }
+.adm-grid.s3 { grid-template-columns: 2fr 1fr; }
+.adm-head h1 { font-size: 28px; line-height: 36px; }
+.adm-main { overflow-x: clip; }
+.adm-sel { min-width: 0; }
+/* contrast (WCAG AA) */
+.adm-brand .tag { background: #0A63A8; }
+.adm-btn.danger { background: #D92D20; border-color: #D92D20; } .adm-btn.danger:hover { background: #B42318; }
+.adm-login .terms2 { color: #5B6678; }
+.adm-login .sub { margin: 8px auto 18px; }
+.adm-login .google { height: 44px; }
+.adm-count-badge { background: #D92D20; }
+/* touch targets */
+.adm-switch input { inset: -10px -4px; width: calc(100% + 8px); height: calc(100% + 20px); }
+.adm-me button { width: 44px; height: 44px; margin-right: -8px; }
+.adm-me > div { min-width: 0; } .adm-me small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* sidebar brand */
+.adm-brandlink { display: inline-flex; align-items: center; gap: 10px; color: #fff; } .adm-mark { width: 30px; height: 30px; border-radius: 8px; background: #36A9E8; color: #fff; display: inline-grid; place-items: center; } .adm-brand-name { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
+.adm-brand .tag { margin-left: 2px; } .adm-closenav { display: none; margin-left: auto; color: #fff; width: 44px; height: 44px; } .adm-closenav:hover { background: rgba(255, 255, 255, .1); }
+/* tab counts as pills */
+.adm-tabs button small { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 12px; background: #EEF2F6; }
+/* date picker look with the calendar icon, like the dashboard header */
+.adm-datesel { position: relative; display: inline-flex; align-items: center; } .adm-datesel > svg { position: absolute; left: 12px; pointer-events: none; color: var(--gray-600); } .adm-datesel .adm-sel { padding-left: 36px; }
+/* top-bar search with results */
+.adm-sdrop { position: absolute; top: 54px; left: 0; right: 0; z-index: 30; max-height: 380px; overflow: auto; padding: 6px; background: #fff; border: 1px solid var(--gray-100); border-radius: 12px; box-shadow: 0 8px 24px rgba(16, 24, 40, .14); }
+.adm-sdrop h6 { margin: 8px 8px 4px; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--gray-500); }
+.adm-sdrop button { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 8px; cursor: pointer; } .adm-sdrop button:hover { background: var(--gray-50); }
+.adm-sdrop button b { display: block; font-size: 14px; font-weight: 600; } .adm-sdrop button small { display: block; font-size: 12px; color: var(--gray-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-sempty { margin: 0; padding: 12px; font-size: 13px; color: var(--gray-500); }
+/* tablet and phone: the sidebar becomes a drawer, the search keeps a usable width */
+.adm-burger { display: none; } .adm-backdrop { display: none; }
+@media (max-width: 1100px) {
+  .adm-burger { display: inline-flex; width: 44px; height: 44px; margin-left: -8px; flex: none; }
+  .adm-side { position: fixed; left: 0; top: 0; z-index: 40; transform: translateX(-100%); transition: transform .2s ease; }
+  .adm-side.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .35); }
+  .adm-closenav { display: inline-flex; }
+  .adm-backdrop { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(16, 24, 40, .5); }
+  .adm-top { padding: 0 16px; gap: 12px; }
+  .adm-top .adm-search { min-width: 200px; }
+}
+@media (max-width: 800px) {
+  .adm-head { flex-wrap: wrap; }
+  .adm-tablewrap { overflow-x: auto; }
+  .adm-tabs { gap: 20px; overflow-x: auto; }
+}
+@media (max-width: 640px) {
+  .adm-crumb, .adm-status, .adm-user > div { display: none; }
+  .adm-top .adm-search { min-width: 0; margin-left: 0; }
+  .adm-user { padding-left: 0; border-left: 0; }
+}
+/* empty states: icon + title + hint */
+.adm-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; } .adm-empty b { color: var(--gray-800); font-size: 15px; } .adm-empty svg { color: var(--gray-400); }
+
+/* subjects: flat table, no glow on the primary button */
+.adm-page .adm-btn.primary { box-shadow: none; }
+.adm-table tbody tr { height: 61px; }
+/* learner filters: wide search, compact selects */
+.adm-filters .adm-search { flex: 3 1 320px; } .adm-filters .adm-sel { flex: 0 1 148px; width: 148px; text-overflow: ellipsis; }
+/* gamification points table: uniform rows, caps never wrap */
+.gm-rules td, .gm-rules th { vertical-align: middle; } .gm-rules tbody tr { height: 56px; }
+.gm-rules .gm-cap, .gm-rules .gm-cap small { white-space: nowrap; } .gm-rules .gm-cap { display: inline-flex; align-items: center; gap: 6px; }
+.gm-rules td:nth-child(3) { white-space: nowrap; color: var(--gray-600); }
+.gm-lvimg { width: 34px; height: 34px; object-fit: contain; flex: none; }
+/* gamification grid, from Figma A.13: 24px gaps, Points rules flexible + Levels fixed 368px, Streaks / Leaderboard equal halves */
+.adm-grid.gm-row1 { grid-template-columns: minmax(0, 1fr) 368px; align-items: start; gap: 24px; }
+.gm-row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin: 24px 0; }
+.gm-banner { margin: 0 0 24px; border-radius: 20px; }
+.gm-rules th, .gm-rules td { padding: 10px 20px; } .gm-rules tbody tr { height: 49px; }
+.gm-rules th:nth-child(2), .gm-rules td:nth-child(2) { width: 140px; } .gm-rules th:nth-child(3), .gm-rules td:nth-child(3) { width: 120px; } .gm-rules th:nth-child(4), .gm-rules td:nth-child(4) { width: 76px; }
+.gm-levels > div { gap: 12px; padding: 8px 0; } .gm-lvimg, .gm-lv { width: 40px; height: 40px; }
+@media (max-width: 1100px) { .adm-grid.gm-row1 { grid-template-columns: 1fr; } .gm-row2 { grid-template-columns: 1fr; } }
+/* cards inside a grid never get the stacked-card margin (it pushed the right column 24px down) */
+.adm-grid > .adm-card, .adm-grid > .adm-card + .adm-card { margin-top: 0; }
+/* points table: Action takes the free width, the other columns stay narrow */
+.gm-rules { table-layout: auto; width: 100%; } .gm-rules td:first-child, .gm-rules th:first-child { width: auto; }
+.gm-rules .gm-act > span:last-child { min-width: 0; }
+.gm-rules { table-layout: fixed; } .gm-rules th:nth-child(2) { width: 150px; } .gm-rules th:nth-child(3) { width: 130px; } .gm-rules th:nth-child(4) { width: 80px; }
+.gm-rules .gm-act { gap: 8px; font-size: 13px; font-weight: 500; } .gm-rules .gm-ic { width: 28px; height: 28px; border-radius: 8px; }
+.gm-rules th:nth-child(2) { width: 140px; } .gm-rules th:nth-child(3) { width: 110px; } .gm-rules th, .gm-rules td { padding-left: 16px; padding-right: 16px; }
+.gm-rules .gm-num { width: 46px; padding: 0 4px; } .gm-rules .gm-trio i { margin: 0; }
+.gm-rules th:nth-child(2) { width: 168px; } .gm-rules th:nth-child(3) { width: 136px; } .gm-rules th:nth-child(4) { width: 72px; }
+.gm-rules td:nth-child(2), .gm-rules td:nth-child(3) { white-space: nowrap; }
+.gm-rules th, .gm-rules td { padding-left: 12px; padding-right: 12px; } .gm-rules th:first-child, .gm-rules td:first-child { padding-left: 20px; }
+.gm-rules { width: calc(100% + 48px); margin: 0 -24px; } .gm-rules th:first-child, .gm-rules td:first-child { padding-left: 24px; } .gm-rules th:last-child, .gm-rules td:last-child { padding-right: 24px; }
+/* gamification, closer to Figma: tight 5 / 10 / 20, avatar chips on the leaderboard, taller rows */
+.gm-rules .gm-trio { gap: 0; } .gm-rules .gm-trio .gm-num { width: 36px; padding: 0 2px; text-align: center; } .gm-rules .gm-trio i { margin: 0 2px; }
+.gm-lb { min-height: 64px; padding: 8px 12px; gap: 12px; } .gm-lb .rk { width: 28px; flex: none; }
+.gm-av { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #E7F5FD; border: 1px solid var(--gray-100); color: #0B7BC4; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }

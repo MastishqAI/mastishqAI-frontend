@@ -93,7 +93,6 @@ export default function Roles() {
       <div className="adm-head">
         <div><h1>Roles &amp; permissions</h1><p>Decide who can see and change what across the Mastishq admin console. Only the Super Admin can create, edit, approve or delete roles.</p></div>
         <div className="adm-pill">
-          <button type="button" className="adm-btn" onClick={() => document.getElementById("access-matrix")?.scrollIntoView({ behavior: "smooth" })}><Icon.grid size={16} />Compare roles</button>
           <Link className="adm-btn primary" to="/admin/roles/new"><Icon.plus size={16} />Create role</Link>
         </div>
       </div>

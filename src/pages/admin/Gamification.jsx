@@ -50,7 +50,7 @@ function LevelsModal({ levels, from, onClose, onSave }) {
 }
 
 export default function Gamification() {
-  const [board, setBoard] = useState("all");
+  const [board, setBoard] = useState("week");
   const { data, loading, error, reload } = useGet(`/admin/gamification?board=${board}`);
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
@@ -106,7 +106,7 @@ export default function Gamification() {
         </div>
       )}
 
-      <div className="adm-grid s3">
+      <div className="adm-grid s3 gm-row1">
         <div className="adm-card">
           <div className="hd"><div><h3>Points rules</h3><div className="sub">How learners earn points · {nf(d.pointsThisMonth)} points awarded this month</div></div></div>
           <table className="adm-table gm-rules">
@@ -115,7 +115,7 @@ export default function Gamification() {
               <tr>
                 <td><span className="gm-act"><span className="gm-ic"><Icon.target size={16} /></span><span>Correct answer · Easy / Medium / Hard {touched("easy", "medium", "hard") && <Edited />}</span></span></td>
                 <td><span className="gm-trio">{["easy", "medium", "hard"].map((k, i) => <span key={k}>{i > 0 && <i>/</i>}<Num value={dr.points[k]} min={1} max={100} disabled={!edit} label={`Points per ${k} answer`} onCommit={(n) => pts(k, n)} /></span>)}</span></td>
-                <td>—</td><td className="num"><Switch checked disabled label="Correct answers always count" /></td>
+                <td>—</td><td className="num"><Switch checked disabled label="Correct answers always count (cannot be switched off)" /></td>
               </tr>
               {RULES.map(([k, icon, label, c]) => {
                 const I = Icon[icon];
@@ -130,7 +130,6 @@ export default function Gamification() {
               })}
             </tbody>
           </table>
-          <p className="sub" style={{ marginTop: 10 }}>Marks for a correct answer set how much each quiz is worth, so they cannot be switched off. The daily-goal, streak and referral rules start switched off.</p>
         </div>
 
         <div className="adm-card">
@@ -138,7 +137,7 @@ export default function Gamification() {
             {edit && <button type="button" className="adm-iconbtn" aria-label="Edit levels" onClick={() => setLevelsOpen(true)}><Icon.pencil size={16} /></button>}</div>
           <div className="gm-levels">
             {d.levels.map((l) => (
-              <div key={l.level}><span className="gm-lv">{l.level}</span><div><b>{l.name}</b><small>{nf(l.from)} pts</small></div><span>{nf(l.learners)} learners</span></div>
+              <div key={l.level}>{d.builtinBadges.some((b) => b.key === l.name.toLowerCase()) ? <img className="gm-lvimg" src={`/badges/${l.name.toLowerCase()}.png`} alt="" width="34" height="34" /> : <span className="gm-lv">{l.level}</span>}<div><b>{l.name}</b><small>{nf(l.from)} pts</small></div><span>{nf(l.learners)} learners</span></div>
             ))}
           </div>
         </div>
@@ -148,20 +147,17 @@ export default function Gamification() {
         <div className="adm-card">
           <div className="hd"><div><h3>Streaks</h3><div className="sub">Daily habit · {d.streaks.threePlusPct}% of learners with a streak are on 3+ days</div></div></div>
           <div className="gm-selects">
-            <label><span>Day resets at</span><select className="adm-sel full" disabled value="00:00" aria-label="Day resets at"><option value="00:00">00:00 IST</option></select></label>
-            <label><span>Reminder push</span><select className="adm-sel full" disabled value="" aria-label="Reminder push"><option value="">Not set up</option></select></label>
+            <label><span>Day resets at</span><select className="adm-sel full" disabled value="00:00" aria-label="Day resets at" title="The day always resets at midnight India time"><option value="00:00">00:00 IST</option></select></label>
+            <label><span>Reminder push</span><select className="adm-sel full" disabled value="" aria-label="Reminder push" title="Reminder pushes need a push service, which is not connected yet"><option value="">Not set up</option></select></label>
           </div>
-          <div className="adm-hint" style={{ marginBottom: 8 }}>The day always resets at midnight India time. Reminder pushes need a push service, which is not connected yet.</div>
-          <div className="adm-kv"><span>Learners on a streak now</span><b>{nf(d.streaks.activeNow)}</b></div>
-          <div className="adm-kv"><span>Average current streak</span><b>{d.streaks.avg} days</b></div>
-          <div className="adm-kv"><span>Longest streak ever</span><b>{d.streaks.best} days</b></div>
+
         </div>
         <div className="adm-card">
           <div className="hd"><div><h3>Leaderboard</h3><div className="sub">{board === "week" ? "Weekly board resets Monday 00:00 IST" : board === "month" ? "Resets on the 1st, 00:00 IST" : "By total points, all time"}</div></div>
             <select className="adm-sel" value={board} onChange={(e) => setBoard(e.target.value)} aria-label="Leaderboard period">{Object.entries(BOARD).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
           {d.leaderboard.length === 0 ? <div className="adm-empty">No points earned {board === "all" ? "yet" : "in this period"}.</div> : d.leaderboard.map((r) => (
             <div key={r.rank} className={`gm-lb${r.hidden ? " hid" : ""}`}>
-              <b className="rk">#{r.rank}</b><div><b>{r.name}</b><small>{r.exam || "—"}</small></div>
+              <b className="rk">#{r.rank}</b><span className="gm-av" aria-hidden>{(r.name || "?").replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?"}</span><div><b>{r.name}</b><small>{r.exam || "—"}</small></div>
               {r.hidden && <span className="gm-hidden">{r.hidden}</span>}<span className="pt">{nf(r.points)} pts</span>
             </div>
           ))}

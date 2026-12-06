@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import api from "../api";
 import { Icon } from "./icons.jsx";
 import Markdown from "./Markdown.jsx";
+import { AiErrorSheet, AiResting, useAiStatus } from "./AiNotice.jsx";
 
 
 const QUICK = ["Why is my answer wrong?", "Show steps", "Explain simpler", "Give a similar question"];
@@ -24,6 +25,8 @@ export default function AskPanel({ attemptId, q, number, subject, onClose }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const ai = useAiStatus();                        // doubt chat paused by an admin?
+  const [failed, setFailed] = useState(null);      // a question the AI could not answer
   const [past, setPast] = useState(null);
   // web sources cost real money, so they are off unless the learner turns them on (remembered on this device)
   const [sources, setSources] = useState(() => { try { return localStorage.getItem("askWhySources") === "1"; } catch { return false; } });
@@ -61,7 +64,12 @@ export default function AskPanel({ attemptId, q, number, subject, onClose }) {
       const r = await api.post(`/practice/attempts/${attemptId}/questions/${q.id}/ask`, { message, history, sources });
       setMsgs((m) => [...m, { role: "ai", content: r.reply, sources: r.sources, note: r.sourcesLimited }]);
       setPast(r.pastMistakes);
-    } catch (e) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.paused || e.status === 0 || e.status >= 500) {
+        setMsgs((m) => m.slice(0, -1)); setText(shown);
+        if (e.paused) ai.markPaused(); else setFailed(shown);
+      } else setErr(e.message);
+    } finally { setBusy(false); }
   };
 
   const mine = q.selectedIndex >= 0 ? q.options[q.selectedIndex] : null;
@@ -84,7 +92,8 @@ export default function AskPanel({ attemptId, q, number, subject, onClose }) {
             {past !== null && <small>Past mistakes loaded: {past}{topic ? ` on ${topic}` : ""}</small>}
           </div>
 
-          {!msgs.length && <div className="qchips">{QUICK.map((c) => <button key={c} onClick={() => send(c)}>{c}</button>)}</div>}
+          {ai.paused && <AiResting status={ai} compact />}
+          {!ai.paused && !msgs.length && <div className="qchips">{QUICK.map((c) => <button key={c} onClick={() => send(c)}>{c}</button>)}</div>}
 
           {msgs.map((m, i) => m.role === "user"
             ? <div key={i} className="bub-user">{m.content}</div>
@@ -121,11 +130,12 @@ export default function AskPanel({ attemptId, q, number, subject, onClose }) {
             <span className="sw" /> Include web sources <small>(slower)</small>
           </label>
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <input autoFocus placeholder="Ask a follow-up about this question…" value={text} onChange={(e) => setText(e.target.value)} />
-            <button className="send" disabled={busy || !text.trim()} aria-label="Send"><Icon.send size={20} /></button>
+            <input autoFocus disabled={ai.paused} placeholder={ai.paused ? "Doubt chat is paused right now" : "Ask a follow-up about this question…"} value={text} onChange={(e) => setText(e.target.value)} />
+            <button className="send" disabled={ai.paused || busy || !text.trim()} aria-label="Send"><Icon.send size={20} /></button>
           </form>
         </div>
       </aside>
+      {failed && <AiErrorSheet onClose={() => setFailed(null)} onRetry={() => { const q = failed; setFailed(null); send(q); }} />}
     </div>
   );
 }

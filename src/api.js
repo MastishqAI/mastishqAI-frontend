@@ -64,7 +64,11 @@ api.interceptors.response.use(
       setToken(null);
       location.href = "/login";
     }
-    return Promise.reject(new Error(err.response?.data?.message || err.message));
+    const e = new Error(err.response?.data?.message || err.message);
+    e.status = err.response?.status || 0;          // 0 = the request never got an answer
+    e.paused = !!err.response?.data?.paused;       // an admin paused doubt chat
+    e.limit = err.response?.data?.limitReached;
+    return Promise.reject(e);
   }
 );
 
