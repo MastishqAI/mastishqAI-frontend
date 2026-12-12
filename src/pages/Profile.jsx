@@ -126,6 +126,7 @@ function Field({ k, label, p, onSaved }) {
 function Goals({ p, onSaved }) {
   const goals = useGet("/onboarding/goals");
   const [goal, setGoal] = useState(p.goalName);
+  const offered = useGet(`/onboarding/subjects?goal=${encodeURIComponent(goal || "")}`);   // the subjects under the chosen goal
   const [text, setText] = useState(p.goalText);
   const [subjects, setSubjects] = useState(p.subjects);
   const [add, setAdd] = useState("");
@@ -158,6 +159,10 @@ function Goals({ p, onSaved }) {
         {subjects.map((s) => <span key={s}>{s}<button type="button" aria-label={`Remove ${s}`} onClick={() => setSubjects(subjects.filter((x) => x !== s))}>×</button></span>)}
         {!subjects.length && <small className="pf-help">Add at least one subject.</small>}
       </div>
+      {!!offered.data?.subjects?.length && (<>
+        <label className="pf-lbl">Subjects under this goal</label>
+        <div className="pf-pills">{offered.data.subjects.filter((x) => !subjects.includes(x)).map((x) => <span key={x}><button type="button" style={{ width: "auto", padding: "0 4px" }} onClick={() => setSubjects([...subjects, x])}>+ {x}</button></span>)}</div>
+      </>)}
       <label className="pf-lbl">Add New Subject</label>
       <div className="pf-add">
         <input className="pf-input" placeholder="e.g. Mathematics" value={add} maxLength={40} onChange={(e) => setAdd(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSubject(); } }} />

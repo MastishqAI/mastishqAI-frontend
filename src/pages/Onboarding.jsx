@@ -70,8 +70,14 @@ export default function Onboarding() {
   useEffect(() => {
     if (!user) return;
     api.get("/onboarding/goals").then((r) => setGoals(r.goals)).catch(() => {});
-    api.get("/onboarding/subjects").then((r) => setSubjects(r.subjects)).catch(() => {});
   }, [user]);
+  // the subjects belong to the goal picked in step 3
+  useEffect(() => {
+    if (!user || !c.goalName) return;
+    let live = true;
+    api.get(`/onboarding/subjects?goal=${encodeURIComponent(c.goalName)}`).then((r) => { if (live) { setSubjects(r.subjects); setPicked((p) => p.filter((x) => r.subjects.includes(x))); } }).catch(() => {});
+    return () => { live = false; };
+  }, [user, c.goalName]);
 
   const wrap = (fn) => async (e) => {
     e?.preventDefault();
